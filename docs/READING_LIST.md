@@ -4,6 +4,8 @@ Official documentation for each day of [START_PLAN.md](START_PLAN.md). All links
 
 ## How to use this list
 
+> **Section names follow the original plan.** After the 2026-12-01 re-plan (features first, SwiftUI last), [START_PLAN.md](START_PLAN.md) links each day to the sections it uses: Koin → Day 4, Persistence → Day 5, Secure storage → Day 6, Biometrics → Day 7, and the Swift/SwiftUI parts of every section → Days 8–10. Each day's guide in `docs/days/` has its own checked Reading list.
+
 Each day has three tiers:
 - **📖 Before you start** (about 30–60 min): read these first, before writing code. They give you the mental model.
 - **🔧 While building**: reference pages. Open them when you reach that part of the day.

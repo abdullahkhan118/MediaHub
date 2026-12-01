@@ -4,21 +4,34 @@ A learning project. The purpose is to learn **Kotlin Multiplatform (KMP)**, **Ko
 
 ## Current state
 
-Day 2 of [docs/START_PLAN.md](docs/START_PLAN.md) is done: the wizard's `sharedLogic`/`sharedUI` were replaced by layered modules, and iOS links one `Shared` framework. Day 3 adds the domain model, use cases, `LibraryViewModel` and the `:shared:data` module. The apps still show the wizard's `Greeting` sample until Day 4.
+Days 1–3 of [docs/START_PLAN.md](docs/START_PLAN.md) are done:
+- The wizard modules were replaced by layered `:shared:*` modules, and iOS links one `Shared` framework.
+- The shared code has the domain model, use cases, `LibraryViewModel`, and an in-memory `DefaultMediaRepository` with seed data.
+- **Android** has Compose UI for every screen in the mockup:
+  - **Library, Home and Media Detail** show real data from the repository.
+  - **Downloads, Nearby, Transfer and Settings** use sample data until their features exist.
+  - **The camera preview and the maps** are empty placeholder boxes.
+  - **The lock screen** is UI only for now.
+- **iOS** still shows the wizard's `Greeting`.
+
+**Plan order:** features first, then SwiftUI. Days 4–7 build Koin and navigation, Room persistence, PIN and secure storage, and biometrics and auto-lock (shared code + Android). Days 8–10 build the SwiftUI app and the iOS implementations. Each day has a guide in [docs/days/](docs/days).
 
 ```
 androidApp ──► :shared:ui ──► :shared:presentation ──► :shared:domain ◄── :shared:data
 iosApp (SwiftUI) ──► Shared.framework ◄── :shared (umbrella, exports presentation + domain; data is linked in but not exported)
 ```
 
-Presentation never depends on data. ViewModels take use cases, and use cases take repository interfaces from domain. The app's composition root (Koin from Day 5) connects the interfaces to data's implementations.
+Presentation never depends on data. ViewModels take use cases, and use cases take repository interfaces from domain. The app's composition root connects the interfaces to data's implementations: `androidApp/AppGraph.kt` today, replaced by Koin on Day 4.
 
-* [/shared/domain](./shared/domain/src): pure business logic shared by Android and iOS. Only [commonMain](./shared/domain/src/commonMain/kotlin), with no platform code and no framework dependencies.
-* [/shared/presentation](./shared/presentation/src): screen logic shared by both apps (ViewModels, UI state and events), with no UI toolkit. Platform-specific code uses `expect`/`actual` in `androidMain` / `iosMain`.
-* [/shared/data](./shared/data/src): repository implementations of domain's interfaces (`DefaultMediaRepository`, in memory with seed data until Room arrives on Day 8). Not exported to Swift.
-* [/shared/ui](./shared/ui/src): Compose UI, **Android only** for now. iOS uses SwiftUI.
+* [/shared/domain](./shared/domain/src): pure business logic shared by Android and iOS: models, `MediaRepository`, use cases, and (from Day 4) the platform interfaces Swift will implement. Only [commonMain](./shared/domain/src/commonMain/kotlin), with no platform code. Its only dependency is `kotlinx-coroutines-core`.
+* [/shared/presentation](./shared/presentation/src): screen logic shared by both apps (`LibraryViewModel`, UI state and events, `formatByteSize`), with no UI toolkit.
+* [/shared/data](./shared/data/src): repository implementations of domain's interfaces (`DefaultMediaRepository`, in memory with seed data until Room 3 arrives on Day 5). Not exported to Swift.
+* [/shared/ui](./shared/ui/src): the Android app's Compose UI, **Android only** (iOS uses SwiftUI). It contains:
+  * the theme, the 5-tab shell and a temporary hand-written navigator
+  * one package per screen, each with `@Preview`s
+  * strings and icons as Compose resources
 * [/shared](./shared/build.gradle.kts): the iOS-only umbrella module. It builds the single `Shared` framework, exporting domain and presentation to Swift.
-* [/androidApp](./androidApp/src): the Android application shell.
+* [/androidApp](./androidApp/src): the Android application shell and composition root (`AppGraph.kt`).
 * [/iosApp](./iosApp/iosApp): the SwiftUI Xcode project. It does `import Shared`, and its build phase runs `./gradlew :shared:embedAndSignAppleFrameworkForXcode`.
 
 ### Running the apps

@@ -15,22 +15,32 @@ Ten days from the wizard scaffold to the end of **Phase 0** (see the roadmap in 
 - **Keep a learning log** in `docs/learning-log.md`: a few lines per day on what surprised you. These notes become the articles in README §12.
 - **Check library versions before adding a library.** Your Kotlin is 2.4.21, and KMP libraries often lag new Kotlin releases.
 
+
 ## The 10 days at a glance
+
+> **Plan change (2026-12-01): features first, SwiftUI last.** Days 1–3 are done, and the Android UI for every mockup screen already exists (built ahead of plan, with sample data where features are missing). Days 4–7 now build the **features** in shared Kotlin plus their Android parts. Days 8–10 are the **iOS block**: the Flow bridge, the SwiftUI app, and the Swift implementations of the shared interfaces. The iOS app keeps showing the wizard's `Greeting` until then.
 
 | Day | Topic | Mockup screens touched | Guide |
 |---|---|---|---|
 | 1 | Environment, git, how KMP reaches iOS, Xcode and SwiftUI basics | — | [day-01](days/day-01-setup-and-kmp-basics.md) |
 | 2 | Modules and the `Shared` umbrella framework | — | [day-02](days/day-02-modules-and-umbrella-framework.md) |
-| 3 | Domain model, use cases, and the first shared ViewModel | — | [day-03](days/day-03-domain-model-and-shared-viewmodel.md) |
-| 4 | Bridging Kotlin Flow into SwiftUI | Library (bare list) | written on Day 4 |
-| 5 | Koin DI, and Swift implementing a Kotlin interface | Dashboard storage card | written on Day 5 |
-| 6 | Design system and the five-tab app shell | Tab bar, placeholders | written on Day 6 |
-| 7 | Library and Dashboard screens with fake data | Home, Media Library | written on Day 7 |
-| 8 | Persistence: Room KMP and Multiplatform Settings | Home, Media Library | written on Day 8 |
-| 9 | Secure storage and PIN: Keystore vs Keychain | Authentication (PIN) | written on Day 9 |
-| 10 | Biometrics, auto-lock, Settings, and sign-out | Authentication, Settings | written on Day 10 |
+| 3 | Domain model, use cases, the first shared ViewModel (+ the Android UI, built ahead) | All (Android, sample data) | [day-03](days/day-03-domain-model-and-shared-viewmodel.md) |
+| 4 | Koin DI and Navigation Compose (Android); real storage numbers | Home, Settings → Storage | [day-04](days/day-04-koin-and-navigation.md) |
+| 5 | Persistence: Room KMP and Multiplatform Settings; delete media | Home, Media Library, Media Detail | [day-05](days/day-05-persistence.md) |
+| 6 | Accounts, secure storage and PIN (Android Keystore) | Authentication (PIN) | [day-06](days/day-06-accounts-secure-storage-and-pin.md) |
+| 7 | Biometrics, auto-lock, Settings, and sign-out (Android) | Authentication, Settings | [day-07](days/day-07-biometrics-auto-lock-and-settings.md) |
+| 8 | **iOS 1:** Kotlin Flow in SwiftUI, Koin from Swift, the SwiftUI shell and Library | Tab bar, Home, Media Library | [day-08](days/day-08-flow-in-swiftui-and-ios-shell.md) |
+| 9 | **iOS 2:** Swift implementing Kotlin interfaces (storage, Keychain, LocalAuthentication) | Authentication, Settings → Storage | [day-09](days/day-09-swift-implementing-kotlin.md) |
+| 10 | **iOS 3:** lock flow, auto-lock, Settings in SwiftUI; Phase 0 parity | Authentication, Settings | [day-10](days/day-10-ios-lock-flow-and-settings.md) |
 
 **Moved out of Phase 0 to fit 10 days:** the Android AccountManager account type. You already know Android well, so it has the least learning value per hour. Treat it as a stretch goal, or do it at the start of Phase 1.
+
+### Rules while iOS is deferred (Days 4–7)
+
+- **Shared code must keep compiling and passing tests for iOS every day.** "Done when" always includes `./gradlew :shared:domain:allTests :shared:data:allTests :shared:presentation:allTests` (JVM **and** iOS simulator) and `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64`. Skipping SwiftUI must not let JVM-only code leak into `commonMain`.
+- **Every platform interface gets its iOS side later, not never.** When a day adds an interface with an Android implementation (`StorageInfoProvider`, `CredentialStore`, `BiometricAuth`, …), add a line to an **"iOS debt" list** at the end of `docs/learning-log.md`. Days 8–10 work through that list.
+- **Kotlin/Native `iosMain` code is not SwiftUI.** Things like Room's iOS database builder are Kotlin, so they're written on the day the feature arrives; only Swift/SwiftUI waits.
+- **The iOS block may need more than three days.** Learning SwiftUI is a stated goal of this project, so extend it rather than cut it.
 
 ---
 
@@ -38,10 +48,10 @@ Ten days from the wizard scaffold to the end of **Phase 0** (see the roadmap in 
 
 | Screen | Phase | Notes |
 |---|---|---|
-| Authentication (fingerprint / PIN) | 0 (Days 9–10) | Two states: biometric prompt and PIN pad |
-| Settings | 0 (Day 10) | Account, Security, Storage, Notifications, Location Privacy, About |
-| Home / Library Dashboard | 0 (Days 7–8) | Stats cards, quick actions, recent media |
-| Media Library | 0 (Days 7–8) | Filter chips (All/Photos/Videos/Audio/Files) and a grid |
+| Authentication (fingerprint / PIN) | 0 (Days 6–7 Android, 9–10 iOS) | Two states: biometric prompt and PIN pad |
+| Settings | 0 (Day 7 Android, Day 10 iOS) | Account, Security, Storage, Notifications, Location Privacy, About |
+| Home / Library Dashboard | 0 (Days 4–5 Android, Day 8 iOS) | Stats cards, quick actions, recent media |
+| Media Library | 0 (Day 5 Android, Day 8 iOS) | Filter chips (All/Photos/Videos/Audio/Files) and a grid |
 | Download Manager | 1–2 | Active / Queue / Completed tabs; HLS "Parsing playlist…" state |
 | Media Detail | 1, 3 | Metadata, location with accuracy (±5 m), source, actions |
 | Capture | 3 | Photo / Video / Audio modes |
@@ -50,6 +60,8 @@ Ten days from the wizard scaffold to the end of **Phase 0** (see the roadmap in 
 | Transfer Progress | 4 | Android ↔ iPhone, progress, speed, cancel |
 
 **App shell:** five bottom tabs: Library, Downloads, Capture, Nearby, Settings. **Design language:** teal primary color, white rounded cards, pill chips, and a dark teal gradient on the lock screens.
+
+**Android status (end of Day 3):** every screen above exists in Compose (`:shared:ui`). Library, Home and Detail show real data; the rest use clearly marked sample data, and the camera preview and maps are empty boxes until their phases.
 
 ---
 
@@ -66,7 +78,7 @@ Ten days from the wizard scaffold to the end of **Phase 0** (see the roadmap in 
 
 **Done when:** both apps run, you have your first commit, and you can explain in your learning log how Kotlin reaches Swift.
 
-**Cut if behind:** the `sealed` / `suspend` experiment (it comes back on Day 4).
+**Cut if behind:** the `sealed` / `suspend` experiment (it comes back on Day 8).
 
 ---
 
@@ -111,126 +123,137 @@ Ten days from the wizard scaffold to the end of **Phase 0** (see the roadmap in 
 **Cut if behind:** search. Keep the filter chips only.
 
 ---
+---
 
-## Day 4: Kotlin Flow in SwiftUI
+## Day 4: Koin and Navigation Compose (Android)
 
-**Goal:** a SwiftUI list that renders `LibraryViewModel.uiState` and updates when the state changes.
+**Goal:** replace the two hand-written stand-ins from Day 3, `AppGraph` (manual DI) and `AppNavigator` (manual back stacks), with Koin and Navigation Compose. Add the first platform interface.
 
-**Reading:** [READING_LIST.md → Day 4](READING_LIST.md#day-4-kotlin-flow-in-swiftui)
+**Reading:** [READING_LIST.md → Koin](READING_LIST.md#day-5-koin-and-swift-implementing-kotlin) and [→ app shell](READING_LIST.md#day-6-design-system-and-app-shell) (the Swift parts of those sections wait for Days 8–9).
 
 **Do**
-- Try collecting the Flow from Swift *without* a bridge library first, so you understand the problem.
-- Choose SKIE or KMP-NativeCoroutines. Check which supports Kotlin 2.4.21, and write down why you chose it.
-- Decide who owns the ViewModel on iOS, and when it gets cleared.
-- Build the same bare list on Android with `collectAsStateWithLifecycle`.
+- Koin modules per layer (`data`, `domain`, `presentation`), started from `androidApp`; `koinViewModel()` in Compose. Delete `AppGraph.kt`.
+- Navigation Compose with type-safe routes and a nested graph per tab. Detail routes carry a `MediaId`, not the whole item, and a `MediaDetailViewModel` loads it. Delete `AppNavigator`.
+- `StorageInfoProvider` interface in shared code, Android implementation with `StatFs`. It drives "4.8 GB used of 64 GB" in Settings and on Home. Add the iOS side to the iOS debt list.
+- Make the Home stat cards clickable (Items → Library, Downloads → Downloads, Used → Settings).
 
-**Done when:** both platforms show the same list from the same ViewModel.
+**Test ideas (OpenCode):** Koin module verification; `MediaDetailViewModel` loading an existing and a missing ID.
 
-**Cut if behind:** the bridge-less attempt. Read about it instead of building it.
+**Done when:** the app behaves as before with Koin and Navigation Compose, the storage numbers are real on Android, and shared tests pass on JVM and the iOS simulator.
+
+**Cut if behind:** nested per-tab graphs (one flat graph is fine for now).
 
 ---
 
-## Day 5: Koin, and Swift implementing Kotlin
+## Day 5: Persistence
 
-**Goal:** Koin on both platforms, and your first Swift class that implements a Kotlin interface.
+**Goal:** move `DefaultMediaRepository` from in-memory to Room, add Multiplatform Settings, and make the library editable.
 
-**Reading:** [READING_LIST.md → Day 5](READING_LIST.md#day-5-koin-and-swift-implementing-kotlin)
-
-**Do**
-- Koin modules for the domain and presentation layers, `koinViewModel()` on Android, and starting Koin from Swift.
-- A `StorageInfoProvider` interface: a Kotlin implementation on Android (`StatFs`) and a Swift implementation on iOS (`FileManager`), injected into the Koin graph. It drives the "4.8 GB used" card.
-
-**Done when:** the storage number is real on both platforms, and Koin's module verification passes.
-
-**Cut if behind:** the comparison experiment (implementing the same interface in Kotlin/Native `iosMain`).
-
----
-
-## Day 6: Design system and app shell
-
-**Goal:** the five-tab shell from the mockup on both platforms.
-
-**Reading:** [READING_LIST.md → Day 6](READING_LIST.md#day-6-design-system-and-app-shell)
+**Reading:** [READING_LIST.md → Persistence](READING_LIST.md#day-8-persistence)
 
 **Do**
-- Design tokens (colors, typography, radii, spacing), implemented as a Compose `MaterialTheme` and a SwiftUI theme.
-- Tab bar and placeholder screens: Navigation Compose / `NavigationBar` on Android, `TabView` + `NavigationStack` on iOS.
-- Reusable components: stat card, quick-action tile, filter chip, and media thumbnail with a duration badge.
-
-**Done when:** every tab works on both platforms, and the shell looks close to the mockup.
-
-**Cut if behind:** dark mode and pixel-perfect styling.
-
----
-
-## Day 7: Library and Dashboard screens
-
-**Goal:** the Home dashboard and the Media Library grid, on both platforms, using fake data from Day 3.
-
-**Reading:** [READING_LIST.md → Day 7](READING_LIST.md#day-7-library-and-dashboard-screens)
-
-**Do:** `LazyVerticalGrid` vs `LazyVGrid`, filter chips wired to `LibraryUiEvent`, recent media, and empty and loading states. Load images with Coil 3 on Android and `AsyncImage` on iOS.
-
-**Done when:** the filter chips behave the same on both platforms through the shared logic.
-
-**Cut if behind:** the dashboard's quick-action tiles (Add URL, Capture and Transfer have no features behind them yet).
-
----
-
-## Day 8: Persistence
-
-**Goal:** move `DefaultMediaRepository` from in-memory to Room, and add Multiplatform Settings.
-
-**Reading:** [READING_LIST.md → Day 8](READING_LIST.md#day-8-persistence)
-
-**Do**
-- In `shared:data` (created on Day 3): entities, DAOs, `DefaultMediaRepository` backed by the DAO, a database builder per platform, and the first-launch seed (reuse `SeedMedia`).
+- In `shared:data`: entities, DAOs, `DefaultMediaRepository` backed by the DAO, a database builder per platform (the `iosMain` builder is Kotlin, so write it now), and the first-launch seed (reuse `SeedMedia`).
 - Check the current status of Room KMP for the version the plan names (Room 3) before starting.
+- `DeleteMediaUseCase` wired to Media Detail's Delete button; a dedicated "recent media" flow so Home no longer follows the grid's chip filter.
 - Rule: structured data goes in Room, preferences in Settings, and secrets never in either.
 
-**Test ideas (OpenCode):** DAO insert and read-back, filtering, and Flow emission on insert.
+**Test ideas (OpenCode):** DAO insert and read-back, filtering, Flow emission on insert and delete.
 
-**Done when:** the library survives an app restart on both platforms.
+**Done when:** the library survives an app restart on Android, and the shared tests (including an in-memory Room test) pass on JVM and the iOS simulator.
 
 **Cut if behind:** the migration experiment.
 
 ---
 
-## Day 9: Secure storage and PIN
+## Day 6: Accounts, secure storage and PIN (Android)
 
-**Goal:** `shared:auth` plus a working PIN sign-up and unlock on both platforms.
+**Goal:** `shared:auth` plus a working PIN sign-up and unlock on Android.
 
-**Reading:** [READING_LIST.md → Day 9](READING_LIST.md#day-9-secure-storage-and-pin)
+**Reading:** [READING_LIST.md → Secure storage and PIN](READING_LIST.md#day-9-secure-storage-and-pin)
 
 **Do**
-- Interfaces: `Account`, `AccountSession` (as a Flow), `AuthRepository`, `CredentialStore`, and `BiometricAuth` (Day 10).
-- `CredentialStore` on Android: a Keystore key encrypting values in DataStore. Check the current guidance, because Jetpack security-crypto is deprecated.
-- `CredentialStore` on iOS, **in Swift**: Keychain with `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`, and clearing stale items on a fresh install.
-- PIN sign-up and unlock screens. Store only a salted, slow hash or a derived key, never the PIN itself.
+- Interfaces: `Account`, `AccountSession` (as a Flow), `AuthRepository`, `CredentialStore`, and `BiometricAuth` (Day 7).
+- `CredentialStore` on Android: a Keystore key encrypting values in DataStore. Check the current guidance, because Jetpack security-crypto is deprecated. The iOS Keychain implementation (in Swift) goes on the iOS debt list.
+- PIN hashing in shared code: a salted, slow hash or a derived key, never the PIN itself. Check which KMP crypto library supports Kotlin 2.4.21.
+- Replace the UI-only lock screen with the real flow: sign-up on first launch, unlock afterwards.
 
 **Test ideas (OpenCode):** `AuthRepository` with a fake `CredentialStore`: sign-up, wrong PIN, lockout after N attempts.
 
-**Done when:** a new user can create a PIN and unlock on both platforms, and the PIN survives a restart.
+**Done when:** a new user can create a PIN and unlock on Android, the PIN survives a restart, and shared tests pass on JVM and the iOS simulator.
 
-**Cut if behind:** the keychain access group for the future Share Extension. Note it as a to-do for Phase 1.
+**Cut if behind:** lockout timing; keep a simple attempt counter.
 
 ---
 
-## Day 10: Biometrics, auto-lock, and Settings
+## Day 7: Biometrics, auto-lock, Settings, sign-out (Android)
 
-**Goal:** finish Phase 0.
+**Goal:** finish the Phase 0 features on Android.
 
-**Reading:** [READING_LIST.md → Day 10](READING_LIST.md#day-10-biometrics-auto-lock-and-settings)
+**Reading:** [READING_LIST.md → Biometrics, auto-lock and Settings](READING_LIST.md#day-10-biometrics-auto-lock-and-settings)
 
 **Do**
-- Biometrics: `BiometricPrompt` and `LocalAuthentication`, with the PIN as fallback.
-- Auto-lock when the app goes to the background: `ProcessLifecycleOwner` on Android, `scenePhase` on iOS.
-- The Settings screen: account header, Security row, and sign-out that clears credentials.
-- Run the `android-storage-secrets-audit` and `ios-storage-keychain-audit` skills on your auth code.
+- `BiometricAuth` with `BiometricPrompt`, with the PIN as fallback.
+- Auto-lock when the app goes to the background (`ProcessLifecycleOwner`).
+- Settings: account header, Security row, and sign-out that clears credentials.
+- Run the `android-storage-secrets-audit` skill on your auth code.
 
-**Done when:** you meet the checklist below.
+**Done when:** every Phase 0 checklist item is true **on Android**, and the iOS debt list is complete.
 
 **Cut if behind:** Settings rows other than Account, Security and Sign out.
+
+---
+
+## Day 8: iOS 1 — Flow in SwiftUI and the SwiftUI shell
+
+**Goal:** the shared `LibraryViewModel` driving a SwiftUI app.
+
+**Reading:** [READING_LIST.md → Kotlin Flow in SwiftUI](READING_LIST.md#day-4-kotlin-flow-in-swiftui) and [→ app shell](READING_LIST.md#day-6-design-system-and-app-shell)
+
+**Do**
+- Try collecting the Flow from Swift *without* a bridge library first, so you understand the problem. Then choose SKIE or KMP-NativeCoroutines (check Kotlin 2.4.21 support, write down why).
+- Decide who owns the ViewModel on iOS, and when it gets cleared.
+- Start Koin from Swift; the umbrella links `:shared:data` with `implementation` and no `export`.
+- SwiftUI theme tokens, `TabView` + `NavigationStack`, and the Home and Library screens (`LazyVGrid`, chips wired to `LibraryUiEvent`).
+
+**Done when:** both platforms show the same library from the same ViewModel, and the filter chips behave the same.
+
+**Cut if behind:** the bridge-less attempt (read about it instead); the Home dashboard (Library first).
+
+---
+
+## Day 9: iOS 2 — Swift implementing Kotlin
+
+**Goal:** work through the iOS debt list: Swift classes implementing the shared interfaces, injected into Koin.
+
+**Reading:** [READING_LIST.md → Koin and Swift implementing Kotlin](READING_LIST.md#day-5-koin-and-swift-implementing-kotlin) and [→ Secure storage](READING_LIST.md#day-9-secure-storage-and-pin)
+
+**Do**
+- `StorageInfoProvider` with `FileManager`.
+- `CredentialStore` with the Keychain (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`), clearing stale items on a fresh install.
+- `BiometricAuth` with `LocalAuthentication`.
+- Run the library on Room's iOS builder and check that it survives a restart.
+
+**Done when:** every interface on the iOS debt list has a Swift implementation, and data survives a restart on iOS.
+
+**Cut if behind:** the comparison experiment (implementing one interface in Kotlin/Native `iosMain` instead of Swift).
+
+---
+
+## Day 10: iOS 3 — Lock flow, auto-lock and Settings
+
+**Goal:** finish Phase 0 on iOS.
+
+**Reading:** [READING_LIST.md → Biometrics, auto-lock and Settings](READING_LIST.md#day-10-biometrics-auto-lock-and-settings)
+
+**Do**
+- PIN sign-up and unlock screens in SwiftUI, with Face ID / Touch ID and PIN fallback.
+- Auto-lock with `scenePhase`.
+- Settings in SwiftUI: account header, Security row, sign-out.
+- Run the `ios-storage-keychain-audit` skill on your auth code.
+
+**Done when:** you meet the checklist below on both platforms.
+
+**Cut if behind:** the SwiftUI versions of the Phase 1+ screens (Downloads, Capture, Nearby…); they arrive with their features.
 
 ---
 
