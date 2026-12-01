@@ -28,5 +28,7 @@ dependencyResolutionManagement {
 }
 
 include(":androidApp")
-include(":sharedLogic")
-include(":sharedUI")
+include(":shared")
+include(":shared:domain")
+include(":shared:presentation")
+include(":shared:ui")

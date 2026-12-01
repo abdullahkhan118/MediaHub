@@ -43,7 +43,7 @@ androidApp ──► sharedUI ──api──► :shared:presentation ──api�
 
 iosApp (Xcode) ──links──► Shared.framework
                               ▲
-                  :shared  (umbrella, iOS targets only, no code of its own)
+                  :shared  (umbrella, iOS targets only, one placeholder file, no logic)
                     ├── api + export ──► :shared:presentation
                     └── api + export ──► :shared:domain
 ```
@@ -90,9 +90,11 @@ You need *something* in the modules to prove the pipeline works end to end. Move
 
 | File (now in `sharedLogic`) | Move to | Reason |
 |---|---|---|
-| `Platform.kt` + `Platform.android.kt` + `Platform.ios.kt` | `:shared:domain` (`commonMain`, `androidMain`, `iosMain`) | Shows `expect`/`actual` across the module boundary |
-| `GreetingUtil.kt` | `:shared:domain` | Pure function |
-| `Greeting.kt` | `:shared:presentation` | It's what the UIs call, and it uses `getPlatform()` from domain, so it proves the dependency works |
+| `GreetingUtil.kt` | `:shared:domain` (`commonMain`) | Pure function with no platform knowledge, so it belongs in domain |
+| `Platform.kt` + `Platform.android.kt` + `Platform.ios.kt` | `:shared:presentation` (`commonMain`, `androidMain`, `iosMain`) | It touches `android.os.Build` and `UIDevice`, which are platform frameworks. **Domain stays `commonMain`-only**, with no `androidMain` or `iosMain` |
+| `Greeting.kt` | `:shared:presentation` | It's what the UIs call, and it calls `sayHello` from domain, so it proves the dependency works |
+
+**Domain purity rule:** `:shared:domain` has only `commonMain` (and `commonTest`), and no dependencies except the Kotlin stdlib and, later, `kotlinx-coroutines-core`. The KMP and Android plugins in its build file are build tooling: they decide what the code is compiled *for*, not what it may import. `commonMain` can't see `android.*` or `platform.UIKit`, so it's actually stricter than a `kotlin("jvm")` module, which can import the whole JDK.
 
 Keep the Kotlin **package** `com.horux.mediahub` for now, so `sharedUI`'s `App.kt` keeps compiling. Rename packages on Day 3 when the real code arrives.
 
@@ -127,7 +129,7 @@ So the rule from Kotlin's docs is: **an app links exactly one Kotlin framework.*
 | `binaries.framework { baseName = "Shared"; isStatic = true }` | Produces `Shared.framework` | `baseName` is the Swift module name, so `import Shared` |
 | `export(project(":shared:domain"))` and `export(project(":shared:presentation"))` inside the framework block | Puts those modules' **public API** into the Objective-C header | See below |
 | `commonMain.dependencies { api(project(":shared:domain")); api(project(":shared:presentation")) }` | Makes them part of the build | `export` only works on `api` dependencies. Gradle fails the build if you `export` an `implementation` one |
-| No `src/` folder | The umbrella has no code | It's purely a packaging step |
+| **One** placeholder file, e.g. `src/iosMain/kotlin/…/SharedFramework.kt` (only a `package` line and a comment) | Kotlin/Native skips a module with zero source files: compile and link report `NO-SOURCE`, no `Shared.framework` is produced, and Xcode's copy step fails | Keep logic out of it. It's purely a packaging step |
 
 Where `export` goes is slightly unusual. It sits inside the framework block, so it's per binary, not per module:
 
@@ -222,10 +224,10 @@ When `:shared:domain` and `:shared:presentation` hold all the code:
 
 Build the header after each change: `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64`, then open `shared/build/bin/iosSimulatorArm64/debugFramework/Shared.framework/Headers/Shared.h`.
 
-1. **What does `export` change?** Remove `export(project(":shared:domain"))` but keep the `api` dependency. Rebuild and search the header for `Platform` and `sayHello`. Which ones are still there, under what names, and why? (Hint: does any exported signature mention `Platform`?) Restore it afterwards.
+1. **What does `export` change?** Remove `export(project(":shared:domain"))` but keep the `api` dependency. Rebuild and search the header for `sayHello` and `GreetingUtilKt`. Are they still there? Now remove `export(project(":shared:presentation"))` instead: what happens to `Greeting` and `Platform`? (Hint: is a type visible if no exported signature mentions it?) Restore both afterwards.
 2. **`export` without `api`.** Change the umbrella's `api(project(":shared:domain"))` to `implementation(...)` and keep the `export`. Read the Gradle error carefully; it's one of the clearer ones.
 3. **`internal` across modules.** Make `sayHello` `internal` in `:shared:domain`. Does `Greeting` in `:shared:presentation` still compile? Compare with Day 1 experiment 1. `internal` means "this **module**", and you've just made module boundaries real.
-4. **Two frameworks, two types.** Thought experiment only, no need to build it: if `presentation` and `domain` each produced their own framework and Swift got a `Platform` from each, could you pass one into a function expecting the other? Write your answer in the learning log, then check it against the "Choosing a project configuration" page.
+4. **Two frameworks, two types.** Thought experiment only, no need to build it: if `presentation` and `domain` each produced their own framework and Swift got a `Greeting` from each, could you pass one into a function expecting the other? Write your answer in the learning log, then check it against the "Choosing a project configuration" page.
 5. **Stale framework trap.** After switching to `Shared`, temporarily put `import SharedLogic` back and build **without** cleaning. Then clean (⇧⌘K) and build again. Explain the difference.
 6. **Dependency graph.** Run `./gradlew :androidApp:dependencies --configuration debugRuntimeClasspath | grep "project :"` and find `:shared:presentation` and `:shared:domain`. They arrive transitively through `sharedUI`, and `:shared` is absent. That confirms the umbrella is iOS-only.
 
@@ -246,10 +248,12 @@ Build the header after each change: `./gradlew :shared:linkDebugFrameworkIosSimu
 | Gradle: "…cannot be exported because it's not an api dependency" (or similar) | `export(...)` on an `implementation` dependency | Use `api(...)` in the umbrella's `commonMain.dependencies` |
 | Xcode: "No such module 'Shared'" | The build phase still calls `:sharedLogic:…`, the Gradle task failed, or the run-script phase sits below *Compile Sources* | Check the build phase text and order, then read the Run Script log (⌘9) |
 | Xcode builds, but with the old framework | Stale `SharedLogic.framework` in DerivedData | ⇧⌘K. If that's not enough, delete DerivedData (Xcode → Settings → Locations → arrow next to DerivedData) |
-| Swift: "Cannot find 'Platform' in scope" (or similar) | The module that declares it isn't exported | Add `export(project(":shared:domain"))` |
+| Swift: "Cannot find 'Greeting' in scope" (or similar) | The module that declares it isn't exported | Add the missing `export(project(...))` for that module |
 | Gradle: namespace clash or "Namespace … is used in multiple modules" | Two Android modules share a `namespace` | One namespace per module (`…shared.domain`, `…shared.presentation`) |
 | Gradle can't find `:shared:domain` | Missing `include` in `settings.gradle.kts`, or the folder isn't `shared/domain/` | Check both, then sync |
 | Android Studio shows red imports after the move | IDE index lag after module changes | File → Sync Project with Gradle Files. Running the build is the real test |
+| Xcode: "A problem was found with the configuration of task ':shared:assembleDebugAppleFrameworkForXcodeIosSimulatorArm64' (type 'FrameworkCopy')" | The umbrella has no source files, so `linkDebugFrameworkIosSimulatorArm64` is `NO-SOURCE` and there's no framework to copy | Add one placeholder `.kt` file to the umbrella's `iosMain` (section 3). Check with `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64 --console=plain`: the link task must say something other than `NO-SOURCE` |
+| Kotlin/Native: "IrPropertySymbolImpl is already bound" at the link step | The same class (same package and name) exists in two modules that are linked into one framework | Each file lives in exactly one module |
 | Linker: duplicate symbols, or two Kotlin runtimes | Two Kotlin frameworks linked into the app | Link only `Shared`. Exactly one Kotlin framework per app |
 
 ---

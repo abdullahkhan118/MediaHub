@@ -1,6 +1,6 @@
 ---
 name: android-storage-secrets-audit
-description: Audit Android local storage, secrets, cryptography, logging, and backup for data-exposure issues — hardcoded API keys/tokens/passwords in code or resources, plaintext PII or auth tokens in SharedPreferences/files/SQLite, world-readable or exported storage, weak or misused crypto (ECB mode, hardcoded keys/IVs, MD5/SHA1 for integrity, static salts), PII written to logcat, and backup rules that export sensitive data (allowBackup, missing dataExtractionRules). Works on source and JADX-decompiled APKs. Use when reviewing storage/auth/crypto code, handling tokens or PII, or for a full data-exposure sweep. Invoke with a path or "all".
+description: Audit Android local storage, secrets, cryptography, logging, and backup for data-exposure issues — hardcoded API keys/tokens/passwords in code or composeResources, plaintext PII or auth tokens in SharedPreferences/files/SQLite, world-readable or exported storage, weak or misused crypto (ECB mode, hardcoded keys/IVs, MD5/SHA1 for integrity, static salts), PII written to logcat, and backup rules that export sensitive data (allowBackup, missing dataExtractionRules). Works on source and JADX-decompiled APKs. Use when reviewing storage/auth/crypto code, handling tokens or PII, or for a full data-exposure sweep. Invoke with a path or "all".
 ---
 
 # Android storage / secrets / crypto / logging audit

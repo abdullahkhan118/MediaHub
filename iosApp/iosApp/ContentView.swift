@@ -1,5 +1,5 @@
 import SwiftUI
-import SharedLogic
+import Shared
 
 struct ContentView: View {
     @State private var showContent = false

@@ -4,27 +4,35 @@ A learning project. The purpose is to learn **Kotlin Multiplatform (KMP)**, **Ko
 
 ## Current state
 
-The repo is still the JetBrains KMP wizard scaffold. Next steps are in [docs/START_PLAN.md](docs/START_PLAN.md).
+Day 2 of [docs/START_PLAN.md](docs/START_PLAN.md) is done: the wizard's `sharedLogic`/`sharedUI` were replaced by layered modules, and iOS links one `Shared` framework. The code is still the wizard's `Greeting` sample.
 
-* [/sharedLogic](./sharedLogic/src): pure Kotlin shared by Android and iOS. Most code goes in [commonMain](./sharedLogic/src/commonMain/kotlin). Platform-specific code goes in `androidMain` / `iosMain`, using `expect`/`actual`. On iOS it builds the `SharedLogic` framework that the app links.
-* [/sharedUI](./sharedUI/src): Compose UI for **Android only**. iOS uses SwiftUI.
+```
+androidApp ──► :shared:ui ──► :shared:presentation ──► :shared:domain
+iosApp (SwiftUI) ──► Shared.framework ◄── :shared (umbrella, exports presentation + domain)
+```
+
+* [/shared/domain](./shared/domain/src): pure business logic shared by Android and iOS. Only [commonMain](./shared/domain/src/commonMain/kotlin), with no platform code and no framework dependencies.
+* [/shared/presentation](./shared/presentation/src): screen logic shared by both apps (ViewModels, UI state and events), with no UI toolkit. Platform-specific code uses `expect`/`actual` in `androidMain` / `iosMain`.
+* [/shared/ui](./shared/ui/src): Compose UI, **Android only** for now. iOS uses SwiftUI.
+* [/shared](./shared/build.gradle.kts): the iOS-only umbrella module. It builds the single `Shared` framework, exporting domain and presentation to Swift.
 * [/androidApp](./androidApp/src): the Android application shell.
-* [/iosApp](./iosApp/iosApp): the SwiftUI Xcode project. It does `import SharedLogic`, and its build phase runs `./gradlew :sharedLogic:embedAndSignAppleFrameworkForXcode`.
+* [/iosApp](./iosApp/iosApp): the SwiftUI Xcode project. It does `import Shared`, and its build phase runs `./gradlew :shared:embedAndSignAppleFrameworkForXcode`.
 
 ### Running the apps
 
 - Android app: `./gradlew :androidApp:assembleDebug`
 - iOS app: open the [/iosApp](./iosApp) directory in Xcode and run it from there.
-- iOS framework only: `./gradlew :sharedLogic:linkDebugFrameworkIosSimulatorArm64`
+- iOS framework only: `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64`. The output is `shared/build/bin/iosSimulatorArm64/debugFramework/Shared.framework`.
 
-Gradle needs a JDK. If `java` isn't on your PATH, use the one bundled with Android Studio:
-`export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`
+Gradle needs a JDK, and Xcode builds need one installed system-wide (Xcode ignores your shell's `JAVA_HOME`):
+`brew install --cask zulu@21`, then check that `/usr/libexec/java_home` prints a path.
 
 ### Running tests
 
-- Android tests: `./gradlew :sharedUI:testAndroidHostTest :sharedLogic:testAndroidHostTest`
-- iOS tests: `./gradlew :sharedLogic:iosSimulatorArm64Test`
-- Single test: add `--tests "com.horux.mediahub.SharedLogicCommonTest.example"`
+- Android tests: `./gradlew :shared:domain:testAndroidHostTest :shared:presentation:testAndroidHostTest :shared:ui:testAndroidHostTest`
+- iOS tests: `./gradlew :shared:domain:iosSimulatorArm64Test :shared:presentation:iosSimulatorArm64Test`
+- Every target of one module: `./gradlew :shared:presentation:allTests`
+- Single test: add `--tests "com.horux.mediahub.SharedLogicCommonTest.example"` to a test task
 
 ---
 

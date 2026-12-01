@@ -63,7 +63,7 @@ For each bridge:
 1. **Origin gate?** Is the call wrapped in a check of the loaded URL/host, or done through `WebViewCompat.addWebMessageListener(..., allowedOrigins)`? `addJavascriptInterface` alone exposes the bridge to every origin and every iframe. Checking `webView.getUrl()` only at load time isn't enough, because navigation and iframes bypass it.
 2. **Capability inventory.** List every `@JavascriptInterface` method:
    ```bash
-   grep -n -A2 '@JavascriptInterface' <BridgeClass>.java | grep 'public'
+   grep -n -A2 '@JavascriptInterface' <BridgeClass>.kotlin | grep 'public'
    ```
    Classify each method: **read** (tokens, user data, prefs, device IDs), **write** (prefs, cookies, signatures), **navigate/launch** (start activities, open URLs, intents), **UI** (dialogs, toasts, bottom sheets — phishing), **system** (clipboard, settings, files).
 3. **Callback injection.** If a method takes a page-supplied `callbackName` and runs `evaluateJavascript(callbackName + "(" + value + ")")`, check that the name is validated against `^[A-Za-z_$][\w$.]*$` and the value is JSON-encoded.

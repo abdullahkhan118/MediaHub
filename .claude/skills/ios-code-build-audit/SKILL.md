@@ -1,6 +1,6 @@
 ---
 name: ios-code-build-audit
-description: Audit iOS build settings and code quality for security (OWASP MASVS-CODE) — debuggable/release configuration (get-task-allow entitlement, DEBUG code shipped), binary protections (PIE/ASLR, stack canaries, ARC, encryption), debug symbols and verbose logging left in, non-production resources and endpoints (staging URLs, test credentials, feature flags), outdated/vulnerable third-party libraries (CocoaPods/SPM/Carthage), and exception handling that leaks data or crashes insecurely. Works on Swift/Obj-C source, Xcode build settings, and an IPA/binary (otool/codesign). Use pre-release or when reviewing build config and dependencies. Invoke with a path, target, or "all".
+description: Audit iOS build settings and code quality for security (OWASP MASVS-CODE) — debuggable/release configuration (get-task-allow entitlement, DEBUG code shipped), binary protections (PIE/ASLR, stack canaries, ARC, encryption), debug symbols and verbose logging left in, non-production composeResources and endpoints (staging URLs, test credentials, feature flags), outdated/vulnerable third-party libraries (CocoaPods/SPM/Carthage), and exception handling that leaks data or crashes insecurely. Works on Swift/Obj-C source, Xcode build settings, and an IPA/binary (otool/codesign). Use pre-release or when reviewing build config and dependencies. Invoke with a path, target, or "all".
 ---
 
 # iOS code quality & build settings audit (MASVS-CODE)
