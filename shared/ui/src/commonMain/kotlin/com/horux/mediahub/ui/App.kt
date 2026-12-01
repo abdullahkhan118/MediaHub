@@ -1,57 +1,156 @@
 package com.horux.mediahub.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.safeContentPadding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import org.jetbrains.compose.resources.painterResource
+import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.horux.mediahub.presentation.format.formatByteSize
+import com.horux.mediahub.presentation.library.LibraryViewModel
+import com.horux.mediahub.ui.auth.LockScreen
+import com.horux.mediahub.ui.capture.CaptureScreen
+import com.horux.mediahub.ui.detail.MediaDetailScreen
+import com.horux.mediahub.ui.downloads.DownloadsScreen
+import com.horux.mediahub.ui.downloads.SampleDownloads
+import com.horux.mediahub.ui.home.HomeRoute
+import com.horux.mediahub.ui.library.LibraryRoute
+import com.horux.mediahub.ui.map.LocationMapScreen
+import com.horux.mediahub.ui.navigation.AppNavigator
+import com.horux.mediahub.ui.navigation.Destination
+import com.horux.mediahub.ui.nearby.NearbyScreen
+import com.horux.mediahub.ui.settings.SettingsScreen
+import com.horux.mediahub.ui.shell.AppTab
+import com.horux.mediahub.ui.shell.MediaHubBottomBar
+import com.horux.mediahub.ui.theme.MediaHubTheme
+import com.horux.mediahub.ui.transfer.SampleTransfer
+import com.horux.mediahub.ui.transfer.TransferScreen
 
-// Greeting now lives in :shared:presentation (shared logic). This module (:shared:ui)
-// only draws it, which is the presentation/UI split from Day 2.
-import com.horux.mediahub.presentation.Greeting
+// Dark backdrop behind the system bars on dark screens (camera, lock).
+private val DarkBackdrop = Color(0xFF07434B)
 
-// Compose Multiplatform generates `Res` per module, and the package comes from the
-// module PATH: it was `mediahub.sharedui…` for :sharedUI, and it's
-// `mediahub.shared.ui…` for :shared:ui. The drawable has to live in THIS module's
-// src/commonMain/composeResources/ for `Res.drawable.compose_multiplatform` to exist.
-import mediahub.shared.ui.generated.resources.Res
-import mediahub.shared.ui.generated.resources.compose_multiplatform
-
+/**
+ * The Compose app root: theme → shell (Scaffold + bottom tabs) → the current destination.
+ *
+ * It RECEIVES the LibraryViewModel (androidApp is the composition root; Koin from Day 5).
+ * The [AppNavigator] is created here with `viewModel { }`, because it's UI state that no other
+ * module needs. Being a ViewModel, it survives rotation.
+ */
 @Composable
-@Preview
-fun App() {
-    MaterialTheme {
-        var showContent by remember { mutableStateOf(false) }
-        Column(
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.primaryContainer)
-                .safeContentPadding()
-                .fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Button(onClick = { showContent = !showContent }) {
-                Text("Click me!")
-            }
-            AnimatedVisibility(showContent) {
-                val greeting = remember { Greeting().greet() }
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Image(painterResource(Res.drawable.compose_multiplatform), null)
-                    Text("Compose: $greeting")
+fun App(libraryViewModel: LibraryViewModel) {
+    val navigator: AppNavigator = viewModel { AppNavigator() }
+    val destination = navigator.current
+
+    // System back pops OUR stack first. When `canGoBack` is false (Library tab root), the
+    // handler is disabled, and back falls through to the Activity, which closes the app.
+    BackHandler(enabled = navigator.canGoBack) { navigator.back() }
+
+    MediaHubTheme {
+        Scaffold(
+            containerColor = if (destination.isDark) DarkBackdrop else MaterialTheme.colorScheme.background,
+            bottomBar = {
+                if (destination.showsBottomBar) {
+                    MediaHubBottomBar(selected = navigator.currentTab, onSelect = navigator::selectTab)
                 }
-            }
+            },
+        ) { innerPadding ->
+            val screenModifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)              // clear of status bar + bottom bar
+                .consumeWindowInsets(innerPadding)  // ...and don't let children apply them again
+
+            AppContent(
+                destination = destination,
+                navigator = navigator,
+                libraryViewModel = libraryViewModel,
+                modifier = screenModifier,
+            )
         }
+    }
+}
+
+/**
+ * One branch per [Destination]. `when` over a sealed type is exhaustive, so adding a
+ * destination without drawing it here is a compile error.
+ *
+ * This is the hand-written equivalent of a NavHost's `composable<Route> { … }` entries.
+ */
+@Composable
+private fun AppContent(
+    destination: Destination,
+    navigator: AppNavigator,
+    libraryViewModel: LibraryViewModel,
+    modifier: Modifier,
+) {
+    when (destination) {
+        Destination.Home -> HomeRoute(
+            viewModel = libraryViewModel,
+            onSearch = { navigator.navigate(Destination.MediaLibrary(startWithSearch = true)) },
+            onSeeAll = { navigator.navigate(Destination.MediaLibrary()) },
+            onOpenItem = { navigator.navigate(Destination.MediaDetail(it)) },
+            onAddUrl = { navigator.selectTab(AppTab.DOWNLOADS) },
+            onCapture = { navigator.selectTab(AppTab.CAPTURE) },
+            onTransfer = { navigator.selectTab(AppTab.NEARBY) },
+            modifier = modifier,
+        )
+
+        is Destination.MediaLibrary -> LibraryRoute(
+            viewModel = libraryViewModel,
+            onOpenItem = { navigator.navigate(Destination.MediaDetail(it)) },
+            startWithSearch = destination.startWithSearch,
+            modifier = modifier,
+        )
+
+        is Destination.MediaDetail -> MediaDetailScreen(
+            item = destination.item,
+            onBack = navigator::back,
+            onOpenMap = { navigator.navigate(Destination.LocationMap(destination.item)) },
+            modifier = modifier,
+        )
+
+        is Destination.LocationMap -> LocationMapScreen(
+            item = destination.item,
+            onBack = navigator::back,
+            onOpenItem = navigator::back, // the card leads back to the item's detail
+            modifier = modifier,
+        )
+
+        Destination.Downloads -> DownloadsScreen(
+            items = SampleDownloads.items,
+            onBack = navigator::back,
+            modifier = modifier,
+        )
+
+        Destination.Capture -> CaptureScreen(modifier = modifier)
+
+        Destination.Nearby -> NearbyScreen(
+            onBack = navigator::back,
+            onStartTransfer = { navigator.navigate(Destination.Transfer) },
+            modifier = modifier,
+        )
+
+        Destination.Transfer -> TransferScreen(
+            transfer = SampleTransfer,
+            onBack = navigator::back,
+            modifier = modifier,
+        )
+
+        Destination.Settings -> {
+            // Storage used is real: the same stats the dashboard shows.
+            val state by libraryViewModel.uiState.collectAsStateWithLifecycle()
+            SettingsScreen(
+                storageUsed = state.stats?.let { formatByteSize(it.totalSizeBytes) } ?: "—",
+                onOpenSecurity = { navigator.navigate(Destination.Lock) },
+                modifier = modifier,
+            )
+        }
+
+        Destination.Lock -> LockScreen(onUnlock = navigator::back, modifier = modifier)
     }
 }

@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 MediaHub is a Kotlin Multiplatform project (Android + iOS) generated from the JetBrains KMP wizard. Package/namespace root: `com.horux.mediahub`. It is still essentially the template — expect to replace the `Greeting`/`Platform` sample code.
 
-It is a **learning project**: the goal is to learn KMP, the latest Kotlin tooling, and native iOS with SwiftUI. The full product plan and roadmap (Phases 0–8, target module layout `shared:domain`/`data`/`auth`/`presentation`/`hls`/`transfer` (domain, presentation, ui and the `shared` umbrella exist so far), Compose on Android + SwiftUI on iOS) is in `README.md`. The step-by-step learning path to the end of Phase 0 is `docs/START_PLAN.md` (the user follows it step by step; the UI mockup is `docs/images/ui-showcase.png`).
+It is a **learning project**: the goal is to learn KMP, the latest Kotlin tooling, and native iOS with SwiftUI. The full product plan and roadmap (Phases 0–8, target module layout `shared:domain`/`data`/`auth`/`presentation`/`hls`/`transfer` (domain, data, presentation, ui and the `shared` umbrella exist so far), Compose on Android + SwiftUI on iOS) is in `README.md`. The step-by-step learning path to the end of Phase 0 is `docs/START_PLAN.md` (the user follows it step by step; the UI mockup is `docs/images/ui-showcase.png`).
 
 ## Working agreement (learning mode)
 
@@ -22,8 +22,8 @@ It is a **learning project**: the goal is to learn KMP, the latest Kotlin toolin
 
 - Gradle needs a JDK. A system JDK is required for Xcode builds (Zulu 21 via `brew install --cask zulu@21`; check with `/usr/libexec/java_home`). Xcode doesn't read the shell's `JAVA_HOME`.
 - Build Android debug APK: `./gradlew :androidApp:assembleDebug`
-- Android host (JVM) tests: `./gradlew :shared:domain:testAndroidHostTest :shared:presentation:testAndroidHostTest :shared:ui:testAndroidHostTest`
-- iOS simulator tests: `./gradlew :shared:domain:iosSimulatorArm64Test :shared:presentation:iosSimulatorArm64Test`
+- Android host (JVM) tests: `./gradlew :shared:domain:testAndroidHostTest :shared:data:testAndroidHostTest :shared:presentation:testAndroidHostTest :shared:ui:testAndroidHostTest`
+- iOS simulator tests: `./gradlew :shared:domain:iosSimulatorArm64Test :shared:data:iosSimulatorArm64Test :shared:presentation:iosSimulatorArm64Test`
 - All targets of one module: `./gradlew :shared:presentation:allTests`
 - Single test: append `--tests "<fully.qualified.Class>"` (or `...Class.method`) to a test task, e.g. `./gradlew :shared:presentation:testAndroidHostTest --tests "com.horux.mediahub.SharedLogicCommonTest.example"`
 - Build the iOS framework: `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64` → `shared/build/bin/iosSimulatorArm64/debugFramework/Shared.framework` (open `Headers/Shared.h` to see what Swift sees)
@@ -33,21 +33,23 @@ No lint/detekt/ktlint is configured; code style is `kotlin.code.style=official`.
 
 ## Architecture
 
-Gradle modules, with dependencies managed via the version catalog `gradle/libs.versions.toml` (AGP 9, Kotlin 2.4, Compose Multiplatform 1.12, JVM target 11, minSdk 24 / compileSdk 37). Layered per README §4. The other planned layers (`shared:data`, `auth`, `hls`, `transfer`) are added on the plan days that need them.
+Gradle modules, with dependencies managed via the version catalog `gradle/libs.versions.toml` (AGP 9, Kotlin 2.4, Compose Multiplatform 1.12, JVM target 11, minSdk 24 / compileSdk 37). Layered per README §4. The other planned layers (`auth`, `hls`, `transfer`) are added on the plan days that need them.
 
 ```
-androidApp ──► :shared:ui ──api──► :shared:presentation ──api──► :shared:domain
-iosApp (SwiftUI) ──links──► Shared.framework ◄── :shared (umbrella: exports presentation + domain)
+androidApp ──► :shared:ui ──api──► :shared:presentation ──api──► :shared:domain ◄──api── :shared:data
+iosApp (SwiftUI) ──links──► Shared.framework ◄── :shared (umbrella: exports presentation + domain; data linked, not exported)
 ```
 
 - **`:shared:domain`** (`shared/domain`): pure business logic. KMP with Android + `iosArm64`/`iosSimulatorArm64` targets. **Only `commonMain`/`commonTest`, no platform source sets, and no framework dependencies** (stdlib, plus later coroutines). Package `com.horux.mediahub.domain`.
-- **`:shared:presentation`** (`shared/presentation`): screen logic without any UI toolkit (ViewModels, `UiState`, `UiEvent`). KMP, Android + iOS targets, `api(:shared:domain)`. **No Compose plugins or dependencies**: it's exported to iOS. Holds the wizard `Platform` `expect`/`actual` sample for now. Package `com.horux.mediahub.presentation`.
+- **`:shared:data`** (`shared/data`): implementations of domain's repository interfaces. KMP, Android + iOS targets, `api(:shared:domain)`. `DefaultMediaRepository` is in memory, seeded from an `internal` `SeedMedia`, and becomes Room-backed on Day 8 with the same public API. **No fake repositories in production code**; test doubles live only in test source sets. Framework dependencies (Room, Ktor, Settings) are allowed here. Package `com.horux.mediahub.data`. Wired into the apps on Day 4: `androidApp` depends on it, and the umbrella uses `implementation` with **no `export`**.
+- **`:shared:presentation`** (`shared/presentation`): screen logic without any UI toolkit (ViewModels, `UiState`, `UiEvent`). KMP, Android + iOS targets, `api(:shared:domain)`. **No Compose plugins or dependencies**: it's exported to iOS. **Never depends on `:shared:data`**: ViewModels take use cases only. Holds the wizard `Platform` `expect`/`actual` sample until Day 4. Package `com.horux.mediahub.presentation`.
 - **`:shared:ui`** (`shared/ui`): Compose UI (`App()` in `commonMain`), `api(:shared:presentation)`. **Android target only** for now (sharing the UI with iOS may be revisited later). It's **not** part of the `Shared` framework. Compose resources live in `shared/ui/src/commonMain/composeResources`, accessed via the generated `mediahub.shared.ui.generated.resources.Res`. The `Res` package follows the module path. Package `com.horux.mediahub.ui`.
 - **`:shared`** (`shared/`): **iOS-only umbrella**. Only the `kotlinMultiplatform` plugin. It produces the single static **`Shared`** framework (`binaries.framework { baseName = "Shared" }`) and `export(...)`s domain and presentation, which must be `api` dependencies. It has one placeholder source file (`src/iosMain/.../SharedFramework.kt`), because without any source the compile and link tasks are `NO-SOURCE` and no framework is produced. Never add logic here, and never make Android depend on it.
 - **`androidApp`**: thin Android application shell (`com.android.application`). Depends on `:shared:ui`, and `MainActivity` calls `setContent { App() }`.
 - **`iosApp`**: native SwiftUI Xcode project. `ContentView.swift` does `import Shared`.
 
 Rules:
+- Dependency direction: `presentation → domain ← data`. Presentation and data never see each other. The composition root (`androidApp`, the umbrella's `iosMain`, then Koin from Day 5) binds domain interfaces to data implementations.
 - One Kotlin framework per iOS app. Anything Swift needs goes in an exported `:shared:*` module. Swift should never see `data` (don't export it).
 - Logic needed on both platforms goes in `:shared:domain` / `:shared:presentation` `commonMain`. A KMP module's `commonMain` only rejects JDK APIs when compiled for a non-JVM target (iOS or `compileCommonMainKotlinMetadata`). The Android compile alone lets `java.*` through.
 - Only the Android/iOS UI modules may use UI toolkits. Compose in a module that's exported to iOS gets compiled into `Shared.framework` (it measured 243 MB vs 23 MB without).

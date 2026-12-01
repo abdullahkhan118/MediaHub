@@ -12,6 +12,12 @@ kotlin {
 }
 dependencies {
     implementation(project(":shared:ui"))
+    // androidApp is the composition root (AppGraph.kt): the only Android module that sees the
+    // data IMPLEMENTATIONS. :shared:ui and :shared:presentation never do.
+    implementation(project(":shared:data"))
+    // `viewModel { }` in MainActivity. :shared:ui has this as `implementation`, which doesn't
+    // leak to consumers, so androidApp declares it itself.
+    implementation(libs.androidx.lifecycle.viewmodelCompose)
 
     implementation(libs.androidx.activity.compose)
 

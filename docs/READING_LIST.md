@@ -67,15 +67,20 @@ Each day has three tiers:
 - [ ] [Share code on platforms](https://kotlinlang.org/docs/multiplatform/multiplatform-share-on-platforms.html). What belongs in `commonMain` vs platform code.
 
 🔧 **While building**
+- [ ] [Domain layer](https://developer.android.com/topic/architecture/domain-layer). Use cases, and why they're optional on Android but central here.
 - [ ] [Sealed classes and interfaces](https://kotlinlang.org/docs/sealed-classes.html), [Inline value classes](https://kotlinlang.org/docs/inline-classes.html), and [Data classes](https://kotlinlang.org/docs/data-classes.html). The building blocks of the domain model.
-- [ ] [kotlinx-datetime](https://github.com/Kotlin/kotlinx-datetime). Multiplatform time, because `java.time` doesn't exist in `commonMain`.
+- [ ] [`kotlin.time.Instant`](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.time/-instant/) and [`kotlin.uuid.Uuid`](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.uuid/-uuid/). Stdlib replacements for `java.time` and `java.util.UUID`.
+- [ ] [kotlinx-datetime](https://github.com/Kotlin/kotlinx-datetime). Calendar types (time zones, `LocalDate`) for display on Day 7; its README explains `Instant` moving into the stdlib.
+- [ ] [Interoperability with Swift/Objective-C](https://kotlinlang.org/docs/native-objc-interop.html). How each model type looks from Swift.
+- [ ] [Choosing between structures and classes](https://developer.apple.com/documentation/swift/choosing-between-structures-and-classes) and [Enumerations (Swift book)](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/enumerations/). How Swift would model this natively.
 - [ ] [Serialization](https://kotlinlang.org/docs/serialization.html). kotlinx.serialization basics.
 - [ ] [StateFlow and SharedFlow](https://developer.android.com/kotlin/flow/stateflow-and-sharedflow).
 - [ ] [Run tests (KMP)](https://kotlinlang.org/docs/multiplatform/multiplatform-run-tests.html). `commonTest` on every target.
-- [ ] [Testing coroutines](https://developer.android.com/kotlin/coroutines/test) and the [kotlinx-coroutines-test API](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-test/). Needed for reviewing the tests you write with OpenCode.
+- [ ] [Testing coroutines](https://developer.android.com/kotlin/coroutines/test) and the [kotlinx-coroutines-test API](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-test/). Needed for reviewing the tests you write with OpenCode. Optionally [Turbine](https://github.com/cashapp/turbine) for Flow assertions.
 
 🔭 **Go deeper**
 - [ ] [Asynchronous Flow](https://kotlinlang.org/docs/flow.html). The full Flow guide; worth reading before Day 4.
+- [ ] [Observation](https://developer.apple.com/documentation/observation) and [Structures and classes (Swift book)](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/classesandstructures/). The native iOS side of state holders and models.
 
 ---
 

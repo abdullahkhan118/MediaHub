@@ -1,6 +1,6 @@
 ---
 name: kmp-code-review
-description: Review MediaHub Kotlin (KMP shared modules + androidApp) source against the project's architecture and runtime-safety guidelines — shared-code platform purity, single StateFlow<UiState> ViewModels, UiState/UiEvent Composable contract, UseCase/Repository layering, explicit dispatchers, no LiveData, persistence and secret-storage rules, Compose state hygiene and theming, Android framework constructor and BroadcastReceiver safety, foreground-service justification, magic literals and naming. Report-only and teaching-oriented. Invoke with a file path, class name, module, or "all".
+description: Review MediaHub Kotlin (KMP shared modules + androidApp) source against the project's architecture and runtime-safety guidelines — shared-code platform purity, single StateFlow<UiState> ViewModels, UiState/UiEvent Composable contract, UseCase/Repository layering, explicit dispatchers, no LiveData, persistence and secret-storage rules, Compose state hygiene and theming, Android framework constructor and BroadcastReceiver safety, foreground-service justification, magic literals and naming, sealed subtypes nested in their parent. Report-only and teaching-oriented. Invoke with a file path, class name, module, or "all".
 ---
 
 # KMP Code Review
@@ -324,3 +324,33 @@ grep -rnE "\b(val|var)\s+(tmp|temp|foo|bar|obj|flag|data1|data2)\b" --include=*.
 **Detect:** `find . -name "*.java" -not -path "*/build/*"`; `find . -path "*/res/layout*" -name "*.xml" -not -path "*/build/*"`.
 
 **Remediate:** Rewrite in Kotlin / Compose.
+
+---
+
+### Rule 20: Sealed subtypes are nested inside their sealed type
+
+**What:** Every direct subtype of a `sealed interface` / `sealed class` is declared **inside** its body, so it's referenced as `SealedName.Variant`. No top-level subtypes, and no subtypes in separate files, even though Kotlin allows both (same package and module).
+```kotlin
+sealed interface MediaSource {
+    data class Url(val url: String) : MediaSource
+    data object Capture : MediaSource
+}
+```
+
+**Why:**
+- Typing `SealedName.` in the IDE lists every subtype, so the whole hierarchy is discoverable from one name.
+- Call sites say what they are (`MediaSource.Url`, `LibraryListState.Error`) instead of bare, clash-prone names (`Url` vs Ktor's `Url`, `Error` vs `kotlin.Error`).
+- The hierarchy lives in one file, so adding a variant means one place to look and one `when` to update.
+- In Swift, nested classes are exported under names derived from the parent, so they're grouped in `Shared.h` too.
+
+**Detect:** for each sealed type, unindented (top-level) lines that name it as a supertype. Nested subtypes are indented, so they don't match. This catches multi-line headers ending in `) : Type`:
+```bash
+for t in $(grep -rhoE "^(public |internal )?sealed (interface|class) [A-Z][A-Za-z0-9]*" \
+             --include="*.kt" --exclude-dir=build . | awk '{print $NF}' | sort -u); do
+  grep -rnE "^[^[:space:]/*].*[:,] *$t([ ({<,]|$)" --include="*.kt" --exclude-dir=build . \
+    | grep -vE "^[^:]+:[0-9]+:((public|internal|private) )?(fun|val|var|import|typealias|sealed) "
+done
+```
+Validated on 2026-12-01 against top-level `Url`/`Hls`/`Transfer : MediaSource`. It found all three and no false positives (an indented `val source: MediaSource` and a nested `data object Capture : MediaSource` were not reported).
+
+**Remediate:** move each subtype into the sealed type's body, delete its separate file, and update call sites to `SealedName.Variant` (or `import …SealedName.Variant` where the short name is unambiguous).

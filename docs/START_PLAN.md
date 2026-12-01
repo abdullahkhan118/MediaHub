@@ -21,7 +21,7 @@ Ten days from the wizard scaffold to the end of **Phase 0** (see the roadmap in 
 |---|---|---|---|
 | 1 | Environment, git, how KMP reaches iOS, Xcode and SwiftUI basics | — | [day-01](days/day-01-setup-and-kmp-basics.md) |
 | 2 | Modules and the `Shared` umbrella framework | — | [day-02](days/day-02-modules-and-umbrella-framework.md) |
-| 3 | Domain model, use cases, and the first shared ViewModel | — | written on Day 3 |
+| 3 | Domain model, use cases, and the first shared ViewModel | — | [day-03](days/day-03-domain-model-and-shared-viewmodel.md) |
 | 4 | Bridging Kotlin Flow into SwiftUI | Library (bare list) | written on Day 4 |
 | 5 | Koin DI, and Swift implementing a Kotlin interface | Dashboard storage card | written on Day 5 |
 | 6 | Design system and the five-tab app shell | Tab bar, placeholders | written on Day 6 |
@@ -95,7 +95,7 @@ Ten days from the wizard scaffold to the end of **Phase 0** (see the roadmap in 
 
 ## Day 3: Domain model and the first shared ViewModel
 
-**Goal:** README §5 models in `shared:domain`, plus a `LibraryViewModel` in `shared:presentation` that exposes one `StateFlow<LibraryUiState>` backed by a fake repository.
+**Goal:** README §5 models in `shared:domain`, plus a `LibraryViewModel` in `shared:presentation` that exposes one `StateFlow<LibraryUiState>` and depends only on use cases, plus `shared:data` with `DefaultMediaRepository` (in memory, seeded). No fake repository in production code.
 
 **Reading:** [READING_LIST.md → Day 3](READING_LIST.md#day-3-domain-model-and-the-first-shared-viewmodel)
 
@@ -179,12 +179,12 @@ Ten days from the wizard scaffold to the end of **Phase 0** (see the roadmap in 
 
 ## Day 8: Persistence
 
-**Goal:** replace the fake repository with Room and Multiplatform Settings.
+**Goal:** move `DefaultMediaRepository` from in-memory to Room, and add Multiplatform Settings.
 
 **Reading:** [READING_LIST.md → Day 8](READING_LIST.md#day-8-persistence)
 
 **Do**
-- Add `shared:data`: entities, DAOs, the repository implementation, a database builder per platform, and a first-launch seed.
+- In `shared:data` (created on Day 3): entities, DAOs, `DefaultMediaRepository` backed by the DAO, a database builder per platform, and the first-launch seed (reuse `SeedMedia`).
 - Check the current status of Room KMP for the version the plan names (Room 3) before starting.
 - Rule: structured data goes in Room, preferences in Settings, and secrets never in either.
 

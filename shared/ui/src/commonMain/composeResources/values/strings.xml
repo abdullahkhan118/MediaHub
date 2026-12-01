@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Compose Multiplatform string resources (the multiplatform version of res/values/strings.xml).
+  The Gradle plugin generates `Res.string.<name>` in package mediahub.shared.ui.generated.resources.
+  Read them in Compose with `stringResource(Res.string.<name>)`, or with arguments:
+  `stringResource(Res.string.download_progress, done, total, left)`. Placeholders are positional.
+  Translations go in values-<lang>/strings.xml, exactly like Android.
+-->
+<resources>
+    <!-- Shared -->
+    <string name="action_back">Back</string>
+    <string name="action_more">More options</string>
+    <string name="action_search">Search</string>
+    <string name="menu_coming_later">More options coming later</string>
+
+    <!-- Home dashboard -->
+    <string name="home_title">Media Hub</string>
+    <string name="home_stat_items">Items</string>
+    <string name="home_stat_downloads">Downloads</string>
+    <string name="home_stat_used">Used</string>
+    <string name="home_action_add_url">Add URL</string>
+    <string name="home_action_capture">Capture</string>
+    <string name="home_action_transfer">Transfer</string>
+    <string name="home_recent">Recent Media</string>
+    <string name="home_see_all">See all →</string>
+
+    <!-- Library screen -->
+    <string name="library_title">Library</string>
+    <string name="library_search_hint">Search your media…</string>
+    <string name="library_search_open">Search</string>
+    <string name="library_search_close">Close search</string>
+    <string name="library_more">More options</string>
+    <string name="library_menu_sort">Sort (coming later)</string>
+    <string name="library_menu_select">Select items (coming later)</string>
+    <string name="library_empty">No media matches this filter</string>
+    <string name="library_retry">Try again</string>
+    <string name="library_has_location">Has location</string>
+
+    <!-- Filter chips -->
+    <string name="filter_all">All</string>
+    <string name="filter_photos">Photos</string>
+    <string name="filter_videos">Videos</string>
+    <string name="filter_audio">Audio</string>
+    <string name="filter_files">Files</string>
+
+    <!-- Media types -->
+    <string name="media_type_photo">Photo</string>
+    <string name="media_type_video">Video</string>
+    <string name="media_type_audio">Audio</string>
+    <string name="media_type_file">File</string>
+
+    <!-- Downloads -->
+    <string name="downloads_title">Downloads</string>
+    <string name="downloads_tab_active">Active (%1$d)</string>
+    <string name="downloads_tab_queue">Queue (%1$d)</string>
+    <string name="downloads_tab_completed">Completed</string>
+    <string name="downloads_section_completed">Completed</string>
+    <string name="downloads_progress">%1$s / %2$s · %3$s left</string>
+    <string name="downloads_parsing">Parsing playlist…</string>
+    <string name="downloads_waiting">Waiting for Wi-Fi</string>
+    <string name="downloads_pause">Pause</string>
+    <string name="downloads_resume">Resume</string>
+    <string name="downloads_done">Downloaded</string>
+    <string name="downloads_empty">Nothing here yet</string>
+
+    <!-- Media detail -->
+    <string name="detail_cast">Cast</string>
+    <string name="detail_share">Share</string>
+    <string name="detail_open">Open</string>
+    <string name="detail_edit">Edit</string>
+    <string name="detail_delete">Delete</string>
+    <string name="detail_location">Location</string>
+    <string name="detail_no_location">No location recorded</string>
+    <string name="detail_source">Source</string>
+    <string name="detail_source_url">Downloaded from a link</string>
+    <string name="detail_source_hls">Downloaded from an HLS stream</string>
+    <string name="detail_source_capture">Captured on this device</string>
+    <string name="detail_source_transfer">Received from %1$s</string>
+    <string name="detail_visibility_hidden">Location hidden from others</string>
+    <string name="detail_visibility_area">Only the area is shared</string>
+    <string name="detail_visibility_exact">Exact location is shared</string>
+
+    <!-- Placeholders for features that need the camera / a map SDK -->
+    <string name="placeholder_map">Map goes here</string>
+    <string name="placeholder_camera">Camera preview goes here</string>
+
+    <!-- Capture -->
+    <string name="capture_flash">Flash</string>
+    <string name="capture_settings">Camera settings</string>
+    <string name="capture_mode_photo">Photo</string>
+    <string name="capture_mode_video">Video</string>
+    <string name="capture_mode_audio">Audio</string>
+    <string name="capture_shutter">Capture</string>
+    <string name="capture_flip">Switch camera</string>
+    <string name="capture_gallery">Last capture</string>
+
+    <!-- Location map -->
+    <string name="map_title">My Media Map</string>
+    <string name="map_my_location">My location</string>
+    <string name="map_show_nearby">Show Nearby</string>
+
+    <!-- Nearby devices -->
+    <string name="nearby_title">Nearby Devices</string>
+    <string name="nearby_refresh">Refresh</string>
+    <string name="nearby_ready">Ready to pair</string>
+    <string name="nearby_ready_hint">Scan the QR code or wait for a nearby device.</string>
+    <string name="nearby_show_qr">Show QR Code</string>
+    <string name="nearby_transports">Available Transports</string>
+    <string name="nearby_wifi">Wi-Fi LAN</string>
+    <string name="nearby_ble">Bluetooth LE</string>
+    <string name="nearby_online">Online</string>
+    <string name="nearby_optional">Optional</string>
+
+    <!-- Transfer progress -->
+    <string name="transfer_title">Transferring…</string>
+    <string name="transfer_file">%1$s</string>
+    <string name="transfer_size">(%1$s)</string>
+    <string name="transfer_percent">%1$d%%</string>
+    <string name="transfer_remaining">≈ %1$s remaining · %2$s</string>
+    <string name="transfer_cancel">Cancel</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_profile_name">Local user</string>
+    <string name="settings_profile_kind">Local Account</string>
+    <string name="settings_security">Security</string>
+    <string name="settings_security_sub">PIN, Biometrics, Keystore</string>
+    <string name="settings_storage">Storage</string>
+    <string name="settings_storage_sub">%1$s used of %2$s</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_notifications_sub">Download &amp; system alerts</string>
+    <string name="settings_location_privacy">Location Privacy</string>
+    <string name="settings_location_privacy_sub">Hidden by default</string>
+    <string name="settings_about">About</string>
+    <string name="settings_about_sub">App version 1.0.0</string>
+
+    <!-- Lock screen -->
+    <string name="lock_app_name">KMP Media Hub</string>
+    <string name="lock_tagline">Your Media, Your Control</string>
+    <string name="lock_unlock_title">Unlock App</string>
+    <string name="lock_use_fingerprint">Use your fingerprint</string>
+    <string name="lock_or_enter_pin">or enter PIN</string>
+    <string name="lock_fingerprint">Unlock with fingerprint</string>
+    <string name="lock_delete_digit">Delete digit</string>
+
+    <!-- Bottom navigation tabs -->
+    <string name="tab_library">Library</string>
+    <string name="tab_downloads">Downloads</string>
+    <string name="tab_capture">Capture</string>
+    <string name="tab_nearby">Nearby</string>
+    <string name="tab_settings">Settings</string>
+</resources>

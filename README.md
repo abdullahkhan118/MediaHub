@@ -4,15 +4,18 @@ A learning project. The purpose is to learn **Kotlin Multiplatform (KMP)**, **Ko
 
 ## Current state
 
-Day 2 of [docs/START_PLAN.md](docs/START_PLAN.md) is done: the wizard's `sharedLogic`/`sharedUI` were replaced by layered modules, and iOS links one `Shared` framework. The code is still the wizard's `Greeting` sample.
+Day 2 of [docs/START_PLAN.md](docs/START_PLAN.md) is done: the wizard's `sharedLogic`/`sharedUI` were replaced by layered modules, and iOS links one `Shared` framework. Day 3 adds the domain model, use cases, `LibraryViewModel` and the `:shared:data` module. The apps still show the wizard's `Greeting` sample until Day 4.
 
 ```
-androidApp ──► :shared:ui ──► :shared:presentation ──► :shared:domain
-iosApp (SwiftUI) ──► Shared.framework ◄── :shared (umbrella, exports presentation + domain)
+androidApp ──► :shared:ui ──► :shared:presentation ──► :shared:domain ◄── :shared:data
+iosApp (SwiftUI) ──► Shared.framework ◄── :shared (umbrella, exports presentation + domain; data is linked in but not exported)
 ```
+
+Presentation never depends on data. ViewModels take use cases, and use cases take repository interfaces from domain. The app's composition root (Koin from Day 5) connects the interfaces to data's implementations.
 
 * [/shared/domain](./shared/domain/src): pure business logic shared by Android and iOS. Only [commonMain](./shared/domain/src/commonMain/kotlin), with no platform code and no framework dependencies.
 * [/shared/presentation](./shared/presentation/src): screen logic shared by both apps (ViewModels, UI state and events), with no UI toolkit. Platform-specific code uses `expect`/`actual` in `androidMain` / `iosMain`.
+* [/shared/data](./shared/data/src): repository implementations of domain's interfaces (`DefaultMediaRepository`, in memory with seed data until Room arrives on Day 8). Not exported to Swift.
 * [/shared/ui](./shared/ui/src): Compose UI, **Android only** for now. iOS uses SwiftUI.
 * [/shared](./shared/build.gradle.kts): the iOS-only umbrella module. It builds the single `Shared` framework, exporting domain and presentation to Swift.
 * [/androidApp](./androidApp/src): the Android application shell.
@@ -29,8 +32,9 @@ Gradle needs a JDK, and Xcode builds need one installed system-wide (Xcode ignor
 
 ### Running tests
 
-- Android tests: `./gradlew :shared:domain:testAndroidHostTest :shared:presentation:testAndroidHostTest :shared:ui:testAndroidHostTest`
-- iOS tests: `./gradlew :shared:domain:iosSimulatorArm64Test :shared:presentation:iosSimulatorArm64Test`
+- Android tests: `./gradlew :shared:domain:testAndroidHostTest :shared:data:testAndroidHostTest :shared:presentation:testAndroidHostTest :shared:ui:testAndroidHostTest`
+- iOS tests: `./gradlew :shared:domain:iosSimulatorArm64Test :shared:data:iosSimulatorArm64Test :shared:presentation:iosSimulatorArm64Test`
+- All shared layers, every target: `./gradlew :shared:domain:allTests :shared:data:allTests :shared:presentation:allTests`
 - Every target of one module: `./gradlew :shared:presentation:allTests`
 - Single test: add `--tests "com.horux.mediahub.SharedLogicCommonTest.example"` to a test task
 
