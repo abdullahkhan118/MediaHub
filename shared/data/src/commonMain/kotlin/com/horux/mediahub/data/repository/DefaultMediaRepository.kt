@@ -12,27 +12,23 @@ import kotlinx.coroutines.flow.update
  * [SeedMedia]. On Day 8 its insides switch to a Room DAO; the public API (the interface)
  * stays the same, so the use cases and ViewModel don't change.
  *
- * Who sees this class:
- * - Public, so the composition root (androidApp now, the umbrella's iosMain on Day 4, Koin on
- *   Day 5) can construct it.
- * - NOT presentation: it doesn't depend on :shared:data.
- * - NOT Swift: the umbrella links data with `implementation` and no `export`, so this class
- *   isn't in Shared.h.
+ * Who sees this class: only :shared:data. It's `internal`, so no other module can write
+ * `DefaultMediaRepository()` and create a second, separate copy of the library. Everyone else
+ * gets it as a [MediaRepository] from the factory function in `MediaRepositories.kt`, which
+ * `:shared:di` binds as a Koin `single`. (Same reason it isn't in Shared.h for Swift.)
  *
  * @param initialItems what the library starts with. The default is the seed data, for the
  *   app. Tests pass `emptyList()` or their own items to control the starting point.
  *   A PUBLIC constructor may use the `internal` SeedMedia as a default value: the default is
  *   computed inside this module, so callers never touch SeedMedia themselves.
  */
-class DefaultMediaRepository(
-    initialItems: List<MediaItem> = SeedMedia.items,
-) : MediaRepository {
+internal class DefaultMediaRepository : MediaRepository {
 
     // The single source of truth for the library while it's in memory.
     // StateFlow fits a repository well: it always has a value, so a new collector gets the
     // current list immediately, and it only emits when the list actually changes (it skips
     // values that are `==` to the current one).
-    private val items = MutableStateFlow(initialItems)
+    private val items = MutableStateFlow<List<MediaItem>>(emptyList())
 
     /**
      * `asStateFlow()` returns a read-only view. Returning `items` directly (typed as `Flow`)

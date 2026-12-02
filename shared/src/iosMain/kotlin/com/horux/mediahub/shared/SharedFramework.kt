@@ -13,3 +13,7 @@
 //
 // Keep real code out of here: put logic in domain/presentation and `export` them.
 package com.horux.mediahub.shared
+
+import com.horux.mediahub.di.initKoin
+
+fun initKoinIos(useMock: Boolean) = initKoin(useMock)

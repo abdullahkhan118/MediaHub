@@ -39,13 +39,21 @@ domain (exported to Swift):
   interface CredentialStore { suspend fun put(key, bytes); suspend fun get(key): ByteArray?; suspend fun delete(key); suspend fun clear() }   // port: Android today, Swift Day 9
   use cases: SignUpWithPin, UnlockWithPin, Lock, SignOut, ObserveAuthState
 
-:shared:auth (new; like :shared:data — not exported):
-  DefaultAuthRepository(credentialStore, pinHasher, clock)
-  PinHasher (PBKDF2 via cryptography-kotlin)
+:shared:auth (new; like :shared:data — not exported, no Koin):
+  internal DefaultAuthRepository(credentialStore, pinHasher, clock)
+  internal PinHasher (PBKDF2 via cryptography-kotlin)
+  fun authRepository(credentialStore: CredentialStore, clock: Clock = Clock.System): AuthRepository   // factory
 
 :shared:auth androidMain:
-  AndroidCredentialStore (Keystore AES-GCM key + DataStore)
+  internal AndroidCredentialStore (Keystore AES-GCM key + DataStore)
+  fun androidCredentialStore(context: Context): CredentialStore                                     // factory
+
+:shared:di:  implementation(project(":shared:auth"))
+  commonMain:  single<AuthRepository> { authRepository(get()) }, factoryOf(::UnlockWithPinUseCase), …
+  androidMain: single<CredentialStore> { androidCredentialStore(androidContext()) }
 ```
+
+Same design as Day 4: implementations `internal`, factory functions return domain interfaces, and only `:shared:di` calls them. `PinHasher` stays fully hidden: the factory builds it, so no caller can pick weaker parameters.
 
 **Why `CredentialStore` is in domain:** Swift implements it on Day 9, so it must be exported (same reason as `StorageInfoProvider`). It deals only in `ByteArray`, so it's still pure Kotlin.
 

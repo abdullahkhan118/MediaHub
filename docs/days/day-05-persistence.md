@@ -1,6 +1,6 @@
 # Day 5: Persistence with Room 3 and Multiplatform Settings
 
-**Goal for today:** the library survives a restart. `DefaultMediaRepository` moves from an in-memory `MutableStateFlow` to **Room 3**, preferences go to **Multiplatform Settings**, and the library becomes editable (delete).
+**Goal for today:** the library survives a restart. The library moves from the in-memory `InMemoryMediaRepository` to a new **Room 3**-backed `RoomMediaRepository` (switched with **one line in `:shared:di`**), preferences go to **Multiplatform Settings**, and the library becomes editable (delete).
 
 By the end of the day you should understand:
 1. how Room works in KMP: one `@Database` in `commonMain`, a builder per platform, KSP per target,
@@ -13,7 +13,7 @@ By the end of the day you should understand:
 |---|---|---|
 | 1 | 1 h | Read the 📖 items; check Room 3 release notes |
 | 2 | 1 h | Gradle: KSP, Room 3 plugin, dependencies |
-| 3 | 2.5 h | Entity, DAO, database, builders, `DefaultMediaRepository` on the DAO, first-launch seed |
+| 3 | 2.5 h | Entity, DAO, database, builders, `RoomMediaRepository` on the DAO + its factory, switch in `:shared:di`, first-launch seed |
 | 4 | 1.5 h | Delete + recent media; Multiplatform Settings |
 | 5 | 1 h | Experiments, tests, learning log, commit + `day-5` tag |
 
@@ -71,16 +71,19 @@ Everything except "where the database file lives":
 
 Mapping lives in data (`MediaEntity.toDomain()`, `MediaItem.toEntity()`). Domain never sees `MediaEntity`.
 
-### `DefaultMediaRepository` on the DAO
+### `RoomMediaRepository` on the DAO
 
-| Method | Day 3 (memory) | Day 5 (Room) |
+Follow Day 4's design: `internal class RoomMediaRepository(dao, io)` plus a public factory that returns the interface, e.g. `fun roomMediaRepository(db: MediaDatabase): MediaRepository`. The factory's parameter types must be public, so either make `MediaDatabase` public (simple) or keep it `internal` and expose a `createMediaDatabase(builder)` factory that `:shared:di` also binds. Then in `:shared:di`, change `single<MediaRepository> { inMemoryMediaRepository() }` to `{ roomMediaRepository(get()) }`. Nothing outside `:shared:di` changes. Delete the in-memory implementation afterwards, or keep it for a before/after experiment.
+
+
+| Method | `InMemoryMediaRepository` | `RoomMediaRepository` |
 |---|---|---|
 | `observeItems()` | the `MutableStateFlow` | `dao.observeAll().map { it.map(MediaEntity::toDomain) }` |
 | `observeItem(id)` (Day 4) | `map { find }` | `dao.observeById(id)` |
 | `add(item)` (upsert) | `filterNot + item` | `@Upsert` |
 | `delete(id)` (new) | — | `@Query("DELETE …")` |
 
-The public API is unchanged, so the use cases, ViewModels and every screen keep working. That's the payoff of the Day 3 layering; note it in the learning log.
+The `MediaRepository` interface is unchanged, so the use cases, ViewModels and every screen keep working, and the switch was one line in `:shared:di`. That's the payoff of the Day 3 layering plus Day 4's factory functions; note it in the learning log. The database builders are platform-specific (`androidMain` needs a `Context`), so bind them in `:shared:di`'s `androidMain` (and, on Day 8, in the umbrella's iOS module).
 
 **First-launch seed:** insert `SeedMedia.items` once. Either a `RoomDatabase.Callback.onCreate`, or a flag in Settings (`seeded = true`). The Settings flag is easier to test and teaches Settings; the callback is more "correct" (it's tied to the DB file's creation). Pick one, note why.
 
@@ -130,7 +133,8 @@ Good uses today: the seeded flag, and the **last selected library filter** (rest
 
 - DAO with an **in-memory** database (needs a builder in `androidHostTest` and `iosTest`): insert → read back; upsert replaces; delete removes; `observeAll` emits after insert and delete.
 - Mapping round trip: `item.toEntity().toDomain() == item` for every `MediaSource` variant, with and without `GeoInfo`.
-- `DefaultMediaRepository` + DAO: seed happens exactly once.
+- `RoomMediaRepository` + DAO: seed happens exactly once (data's tests can construct the `internal` class directly).
+- `:shared:di` graph test still passes after the switch (needs a test database binding).
 - `GetRecentMediaUseCase`: newest first, limit respected.
 - Settings: use `MapSettings` from `multiplatform-settings-test` as the fake.
 

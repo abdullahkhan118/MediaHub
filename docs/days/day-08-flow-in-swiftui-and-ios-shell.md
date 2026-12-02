@@ -1,5 +1,8 @@
 # Day 8: iOS 1 — Kotlin Flow in SwiftUI and the SwiftUI Shell
 
+> **On hold (2026-12-02).** The project runs the shared Compose UI on iOS for now, and SwiftUI work is parked until the hybrid phase. Keep this guide as reference. Before using it, re-check versions and the iOS setup (`MainViewController`, umbrella wrappers).
+
+
 **Goal for today:** the shared `LibraryViewModel` drives a SwiftUI app. The iOS app stops showing `Greeting` and shows the real library, with the five-tab shell and the Home and Library screens.
 
 By the end of the day you should understand:
@@ -48,18 +51,17 @@ Suggested: **SKIE**, because it also fixes sealed types and enums, which MediaHu
 
 ## 2. Wiring the iOS composition root
 
-### The umbrella gets data (not exported)
+### The umbrella gets `:shared:di` (not exported)
 
 ```kotlin
 // shared/build.gradle.kts (umbrella)
 commonMain.dependencies {
     api(project(":shared:domain")); api(project(":shared:presentation"))
-    implementation(project(":shared:data"))   // linked into Shared.framework, NOT exported
-    implementation(project(":shared:auth"))   // same
+    implementation(project(":shared:di"))   // brings data + auth transitively; linked into Shared.framework, NOT exported
 }
 ```
 
-`implementation` + no `export`: data's code is in the binary, but `DefaultMediaRepository` isn't in `Shared.h`. Check that after building.
+`implementation` + no `export`: data's and auth's code is in the binary, but their classes aren't in `Shared.h`. They're `internal` since Day 4 anyway, so Swift couldn't use them even if they were. Check after building.
 
 ### Koin from Swift
 
@@ -67,7 +69,7 @@ In the umbrella's `iosMain` (finally some real code in that module):
 
 | Kotlin (`iosMain`) | Called from Swift |
 |---|---|
-| `fun initKoin(platform: IosPlatform)` → `startKoin { modules(dataModule, presentationModule, authModule, platformModule(platform)) }` | `iOSApp.init()` |
+| `fun initKoin(platform: IosPlatform)` → `startKoin { modules(sharedModules + iosPlatformModule(platform)) }`. `sharedModules` comes from `:shared:di`, the same list Android uses. `iosPlatformModule` binds `platform.storage` etc. | `iOSApp.init()` |
 | `class IosPlatform(val storage: StorageInfoProvider, val credentials: CredentialStore, val biometrics: BiometricAuth)` | Swift passes its implementations (Day 9; today, simple stubs) |
 | `object ViewModels : KoinComponent { fun library(): LibraryViewModel = get() }` | `ViewModels.shared.library()` |
 
@@ -131,7 +133,7 @@ final class LibraryModel {
 
 1. **Header before and after the bridge.** Diff `Shared.h` (and SKIE's generated Swift) for `LibraryListState` and `uiState`.
 2. **Cancellation.** Add `onCompletion { println("stopped") }` to the repository flow. Switch tabs away from Library and wait 5 s. Does "stopped" print? Remove `.task` and use `Task { }` in `init` instead: what changes?
-3. **Data not exported.** Search `Shared.h` for `DefaultMediaRepository` and `SeedMedia`.
+3. **Data not exported.** Search `Shared.h` for `InMemoryMediaRepository`/`RoomMediaRepository`, `SeedMedia` and `Koin`. Which Koin names (if any) leak through the `ViewModels : KoinComponent` facade, and why?
 4. **Main thread.** Print `Thread.isMainThread` inside the `for await` loop. Which Kotlin dispatcher made that true?
 
 ---

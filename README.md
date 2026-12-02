@@ -21,7 +21,7 @@ androidApp ──► :shared:ui ──► :shared:presentation ──► :shared
 iosApp (SwiftUI) ──► Shared.framework ◄── :shared (umbrella, exports presentation + domain; data is linked in but not exported)
 ```
 
-Presentation never depends on data. ViewModels take use cases, and use cases take repository interfaces from domain. The app's composition root connects the interfaces to data's implementations: `androidApp/AppGraph.kt` today, replaced by Koin on Day 4.
+Presentation never depends on data. ViewModels take use cases, and use cases take repository interfaces from domain. The app's composition root connects the interfaces to data's implementations: `androidApp/AppGraph.kt` today, replaced by Koin on Day 4. From Day 4, all Koin bindings live in one `:shared:di` module used by both apps. Data keeps its implementations `internal` and exposes factory functions that return domain interfaces, so domain, data and presentation never depend on Koin.
 
 * [/shared/domain](./shared/domain/src): pure business logic shared by Android and iOS: models, `MediaRepository`, use cases, and (from Day 4) the platform interfaces Swift will implement. Only [commonMain](./shared/domain/src/commonMain/kotlin), with no platform code. Its only dependency is `kotlinx-coroutines-core`.
 * [/shared/presentation](./shared/presentation/src): screen logic shared by both apps (`LibraryViewModel`, UI state and events, `formatByteSize`), with no UI toolkit.

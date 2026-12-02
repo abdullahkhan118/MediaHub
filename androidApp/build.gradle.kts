@@ -12,9 +12,9 @@ kotlin {
 }
 dependencies {
     implementation(project(":shared:ui"))
-    // androidApp is the composition root (AppGraph.kt): the only Android module that sees the
-    // data IMPLEMENTATIONS. :shared:ui and :shared:presentation never do.
-    implementation(project(":shared:data"))
+    // :shared:ui exposes :shared:di (and presentation through it) with `api`, so this one line is
+    // enough for androidApp to call initKoin(). There is deliberately NO :shared:data dependency:
+    // data's implementations are `internal` and only :shared:di can create them.
     // `viewModel { }` in MainActivity. :shared:ui has this as `implementation`, which doesn't
     // leak to consumers, so androidApp declares it itself.
     implementation(libs.androidx.lifecycle.viewmodelCompose)

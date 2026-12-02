@@ -1,5 +1,8 @@
 # Day 10: iOS 3 — Lock Flow, Auto-lock and Settings (Phase 0 done)
 
+> **On hold (2026-12-02).** The project runs the shared Compose UI on iOS for now, and SwiftUI work is parked until the hybrid phase. Keep this guide as reference. Before using it, re-check versions and the iOS setup (`MainViewController`, umbrella wrappers).
+
+
 **Goal for today:** finish Phase 0 on iOS: the sign-up / unlock flow in SwiftUI (PIN pad + Face ID), auto-lock with `scenePhase`, the Settings screen with sign-out, and a security audit. Then check the Phase 0 list on **both** platforms.
 
 By the end of the day you should understand:

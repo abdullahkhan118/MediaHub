@@ -11,7 +11,7 @@ description: Audit OAuth/SSO and "sign in with this app" flows in Android apps â
 
 ```bash
 # Exported auth entry points
-grep -n -B2 -A12 'exported="true"' app/src/main/AndroidManifest.xml | grep -i -B4 -A8 'sso\|oauth\|auth\|login\|signin'
+grep -n -B2 -A12 'exported="true"' app/src/commonMain/AndroidManifest.xml | grep -i -B4 -A8 'sso\|oauth\|auth\|login\|signin'
 # Parameter names the hub reads (needed for PoCs)
 grep -rhn 'getQueryParameter("\|getStringExtra("' <auth-src> | sed 's/^ *//' | sort -u
 # Redirect / validation code

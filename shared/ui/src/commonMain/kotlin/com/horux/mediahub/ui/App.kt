@@ -1,6 +1,5 @@
 package com.horux.mediahub.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -31,49 +30,10 @@ import com.horux.mediahub.ui.shell.MediaHubBottomBar
 import com.horux.mediahub.ui.theme.MediaHubTheme
 import com.horux.mediahub.ui.transfer.SampleTransfer
 import com.horux.mediahub.ui.transfer.TransferScreen
+import org.koin.compose.viewmodel.koinViewModel
 
 // Dark backdrop behind the system bars on dark screens (camera, lock).
 private val DarkBackdrop = Color(0xFF07434B)
-
-/**
- * The Compose app root: theme → shell (Scaffold + bottom tabs) → the current destination.
- *
- * It RECEIVES the LibraryViewModel (androidApp is the composition root; Koin from Day 5).
- * The [AppNavigator] is created here with `viewModel { }`, because it's UI state that no other
- * module needs. Being a ViewModel, it survives rotation.
- */
-@Composable
-fun App(libraryViewModel: LibraryViewModel) {
-    val navigator: AppNavigator = viewModel { AppNavigator() }
-    val destination = navigator.current
-
-    // System back pops OUR stack first. When `canGoBack` is false (Library tab root), the
-    // handler is disabled, and back falls through to the Activity, which closes the app.
-    BackHandler(enabled = navigator.canGoBack) { navigator.back() }
-
-    MediaHubTheme {
-        Scaffold(
-            containerColor = if (destination.isDark) DarkBackdrop else MaterialTheme.colorScheme.background,
-            bottomBar = {
-                if (destination.showsBottomBar) {
-                    MediaHubBottomBar(selected = navigator.currentTab, onSelect = navigator::selectTab)
-                }
-            },
-        ) { innerPadding ->
-            val screenModifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)              // clear of status bar + bottom bar
-                .consumeWindowInsets(innerPadding)  // ...and don't let children apply them again
-
-            AppContent(
-                destination = destination,
-                navigator = navigator,
-                libraryViewModel = libraryViewModel,
-                modifier = screenModifier,
-            )
-        }
-    }
-}
 
 /**
  * One branch per [Destination]. `when` over a sealed type is exhaustive, so adding a
@@ -152,5 +112,44 @@ private fun AppContent(
         }
 
         Destination.Lock -> LockScreen(onUnlock = navigator::back, modifier = modifier)
+    }
+}
+
+/**
+ * The Compose app root: theme → shell (Scaffold + bottom tabs) → the current destination.
+ *
+ * It RECEIVES the LibraryViewModel (androidApp is the composition root; Koin from Day 5).
+ * The [AppNavigator] is created here with `viewModel { }`, because it's UI state that no other
+ * module needs. Being a ViewModel, it survives rotation.
+ */
+@Composable
+fun App(navigator: AppNavigator) {
+    val destination = navigator.current
+    val libraryViewModel : LibraryViewModel = koinViewModel<LibraryViewModel>()
+    // System back pops OUR stack first. When `canGoBack` is false (Library tab root), the
+    // handler is disabled, and back falls through to the Activity, which closes the app.
+//    BackHandler(enabled = navigator.canGoBack) { navigator.back() }
+
+    MediaHubTheme {
+        Scaffold(
+            containerColor = if (destination.isDark) DarkBackdrop else MaterialTheme.colorScheme.background,
+            bottomBar = {
+                if (destination.showsBottomBar) {
+                    MediaHubBottomBar(selected = navigator.currentTab, onSelect = navigator::selectTab)
+                }
+            },
+        ) { innerPadding ->
+            val screenModifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)              // clear of status bar + bottom bar
+                .consumeWindowInsets(innerPadding)  // ...and don't let children apply them again
+
+            AppContent(
+                destination = destination,
+                navigator = navigator,
+                libraryViewModel = libraryViewModel,
+                modifier = screenModifier,
+            )
+        }
     }
 }

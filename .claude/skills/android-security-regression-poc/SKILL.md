@@ -54,13 +54,13 @@ Maintain `security/exported-allowlist.txt` with the components that legitimately
 #!/usr/bin/env bash
 # gate_transport.sh  (run from app module root)
 fail=0
-grep -q 'usesCleartextTraffic="true"' src/main/AndroidManifest.xml && { echo "cleartext ON in manifest"; fail=1; }
-grep -q 'cleartextTrafficPermitted="true"' src/main/res/xml/network_security_config.xml 2>/dev/null \
-  && ! grep -q '<domain-config' src/main/res/xml/network_security_config.xml \
+grep -q 'usesCleartextTraffic="true"' src/commonMain/AndroidManifest.xml && { echo "cleartext ON in manifest"; fail=1; }
+grep -q 'cleartextTrafficPermitted="true"' src/commonMain/res/xml/network_security_config.xml 2>/dev/null \
+  && ! grep -q '<domain-config' src/commonMain/res/xml/network_security_config.xml \
   && { echo "base-config cleartext ON with no domain-config scoping"; fail=1; }
 # mixed content must never be ALWAYS_ALLOW
-if grep -rn 'setMixedContentMode(0)\|MIXED_CONTENT_ALWAYS_ALLOW' src/main/kotlin >/dev/null; then
-  echo "MIXED_CONTENT_ALWAYS_ALLOW present:"; grep -rn 'setMixedContentMode(0)\|MIXED_CONTENT_ALWAYS_ALLOW' src/main/kotlin; fail=1
+if grep -rn 'setMixedContentMode(0)\|MIXED_CONTENT_ALWAYS_ALLOW' src/commonMain/kotlin >/dev/null; then
+  echo "MIXED_CONTENT_ALWAYS_ALLOW present:"; grep -rn 'setMixedContentMode(0)\|MIXED_CONTENT_ALWAYS_ALLOW' src/commonMain/kotlin; fail=1
 fi
 exit $fail
 ```
@@ -70,27 +70,27 @@ exit $fail
 
 ```bash
 # fail if any file sets allowFileAccess(true), or sets it twice (last-wins reopen)
-for f in $(grep -rl 'setAllowFileAccess' src/main/kotlin); do
+for f in $(grep -rl 'setAllowFileAccess' src/commonMain/kotlin); do
   grep -q 'setAllowFileAccess(true)' "$f" && echo "allowFileAccess(true) in $f" && fail=1
 done
 # fail if any onReceivedSslError proceeds
-grep -rn -A10 'onReceivedSslError' src/main/kotlin | grep -q 'proceed()' && { echo "SSL error handler proceeds"; fail=1; }
+grep -rn -A10 'onReceivedSslError' src/commonMain/kotlin | grep -q 'proceed()' && { echo "SSL error handler proceeds"; fail=1; }
 ```
 
 ### G4 — Bridge inventory is reviewed (practice 4)
 
 Asserts the set of `addJavascriptInterface` names matches a checked-in snapshot, so a *new* bridge forces a review.
 ```bash
-grep -rhoE 'addJavascriptInterface\([^,]+,\s*"[^"]+"' src/main/kotlin | grep -oE '"[^"]+"$' | sort -u > /tmp/bridges.now
+grep -rhoE 'addJavascriptInterface\([^,]+,\s*"[^"]+"' src/commonMain/kotlin | grep -oE '"[^"]+"$' | sort -u > /tmp/bridges.now
 diff security/bridges.approved /tmp/bridges.now || { echo "JS bridge set changed — review origin gating"; exit 1; }
 ```
 
 ### G5 — No hardcoded secrets / PII logging (storage class)
 
 ```bash
-grep -rniE 'AIza[0-9A-Za-z_-]{35}|AKIA[0-9A-Z]{16}|sk_live_|-----BEGIN|client_secret\s*=' src/main \
+grep -rniE 'AIza[0-9A-Za-z_-]{35}|AKIA[0-9A-Z]{16}|sk_live_|-----BEGIN|client_secret\s*=' src/commonMain \
   | grep -v -i 'test\|example' && { echo "possible hardcoded secret"; exit 1; }
-grep -rnE 'Log\.(d|v|i)\(' src/main/kotlin | grep -iE 'token|password|card|authorization' \
+grep -rnE 'Log\.(d|v|i)\(' src/commonMain/kotlin | grep -iE 'token|password|card|authorization' \
   && { echo "PII in log"; exit 1; }
 ```
 

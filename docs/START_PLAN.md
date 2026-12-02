@@ -18,6 +18,8 @@ Ten days from the wizard scaffold to the end of **Phase 0** (see the roadmap in 
 
 ## The 10 days at a glance
 
+> **Plan change (2026-12-02): Compose UI on both platforms for now, SwiftUI parked, hybrid later.** Every day's "Done when" now also means: the shared Compose UI compiles for iOS and runs on the iOS simulator. Days 8–10 below (SwiftUI shell, Flow bridge, Swift ports, SwiftUI lock flow) are **on hold**; their guides stay as reference for when the hybrid phase starts.
+
 > **Plan change (2026-12-01): features first, SwiftUI last.** Days 1–3 are done, and the Android UI for every mockup screen already exists (built ahead of plan, with sample data where features are missing). Days 4–7 now build the **features** in shared Kotlin plus their Android parts. Days 8–10 are the **iOS block**: the Flow bridge, the SwiftUI app, and the Swift implementations of the shared interfaces. The iOS app keeps showing the wizard's `Greeting` until then.
 
 | Day | Topic | Mockup screens touched | Guide |

@@ -12,8 +12,8 @@ The dangerous combination: **network injection** (cleartext or mixed content) + 
 ## Step 1 — Transport policy
 
 ```bash
-grep -n 'usesCleartextTraffic\|networkSecurityConfig\|debuggable' app/src/main/AndroidManifest.xml
-cat app/src/main/res/xml/$(grep -o 'networkSecurityConfig="@xml/[^"]*' app/src/main/AndroidManifest.xml | sed 's/.*@xml\///').xml
+grep -n 'usesCleartextTraffic\|networkSecurityConfig\|debuggable' app/src/commonMain/AndroidManifest.xml
+cat app/src/commonMain/res/xml/$(grep -o 'networkSecurityConfig="@xml/[^"]*' app/src/commonMain/AndroidManifest.xml | sed 's/.*@xml\///').xml
 ```
 
 | Finding | Severity |

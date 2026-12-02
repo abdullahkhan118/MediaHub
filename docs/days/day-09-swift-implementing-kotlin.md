@@ -1,5 +1,8 @@
 # Day 9: iOS 2 — Swift Implementing Kotlin Interfaces
 
+> **On hold (2026-12-02).** The project runs the shared Compose UI on iOS for now, and SwiftUI work is parked until the hybrid phase. Keep this guide as reference. Before using it, re-check versions and the iOS setup (`MainViewController`, umbrella wrappers).
+
+
 **Goal for today:** pay off the iOS debt list. Each shared port gets a **Swift** implementation, injected into Koin at startup:
 - `StorageInfoProvider` → `FileManager` volume capacities
 - `CredentialStore` → the Keychain

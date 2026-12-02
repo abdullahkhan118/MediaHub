@@ -8,6 +8,10 @@ plugins {
 }
 
 kotlin {
+    listOf(
+        iosArm64(),
+        iosSimulatorArm64()
+    )
     android {
         namespace = "com.horux.mediahub.shared.ui"
         compileSdk = libs.versions.android.compileSdk.get().toInt()
@@ -31,6 +35,7 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.compose.uiTooling)
+            implementation(libs.androidx.activity.compose)
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -44,8 +49,8 @@ kotlin {
             // BackHandler for the hand-written navigator in App.kt. It's an Android artifact, which is
             // fine here: :shared:ui only has the Android target. (If ui ever targets iOS, swap
             // this for Navigation Compose's multiplatform back handling.)
-            implementation(libs.androidx.activity.compose)
-            api(project(":shared:presentation"))
+            api(project(":shared:di"))
+            implementation(libs.koin.compose.viewmodel)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
